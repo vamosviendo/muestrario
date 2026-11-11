@@ -23,6 +23,12 @@ Actualmente los proyectos en desarrollo son los siguientes:
 	- Repositorio local: ~/prog/escritor (posiblemente sea movido a ~/dev/fragmento posteriormente)
 	- Repositorio remoto (github): git@github.com:vamosviendo/fragmento.git
 
+# Contexto
+
+- El proyecto estará alojado en un server local con ubuntu 24.04 conectado a un tunel creado en Cloudflare con el nombre de tunnel-pc-living.
+- Puede accederse al server mediante el comando `ssh pc-living`.
+- En el server local están instalados los paquetes docker, docker-compose-v2 y cloudflared con el servicio cloudflared instalado, activo, corriendo y reconocido por Cloudflare (healthy).
+
 # Metodología y herramientas
 
 Proyecto en django. 
