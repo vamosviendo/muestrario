@@ -3,3 +3,4 @@ notas
 .idea
 .opencode
 .venv
+__pycache__
