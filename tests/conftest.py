@@ -1,6 +1,7 @@
 import pytest
 from selenium.webdriver.firefox.options import Options
 
+from tests.utils import crear_proyecto
 from vvdriver.driver import MiFirefox
 
 
@@ -24,3 +25,8 @@ def browser(live_server_url):
 @pytest.fixture(autouse=True)
 def temporary_media_root(tmp_path, settings):
     settings.MEDIA_ROOT = tmp_path / "media"
+
+
+@pytest.fixture
+def proyecto():
+    return crear_proyecto()
