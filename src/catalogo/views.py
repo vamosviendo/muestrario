@@ -9,6 +9,13 @@ class ListaProyectosView(ListView):
     template_name = "catalogo/lista.html"
     context_object_name = "proyectos"
 
+    def get_queryset(self):
+        return (
+            Proyecto.objects
+                # .prefetch_related("tecnologias", "features", "capturas")
+                .order_by("orden", "nombre")
+        )
+
 
 class DetalleProyectoView(View):
     pass

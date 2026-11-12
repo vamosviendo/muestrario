@@ -22,3 +22,19 @@ class TestListaProyectos:
         assert 'href="http://localhost:8004/"' in contenido
         assert 'target="_blank"' in contenido
         assert 'rel="noopener noreferrer"' in contenido
+
+    def test_ordena_proyectos_por_orden_y_nombre(self, client):
+        # Se crean en un orden de inserción distinto al esperado para que el
+        # test falle si la vista no ordena.
+        crear_proyecto(slug="zeta", nombre="Zeta", orden=2)
+        crear_proyecto(slug="alfa-b", nombre="Alfa B", orden=1)
+        crear_proyecto(slug="alfa-a", nombre="Alfa A", orden=1)
+        crear_proyecto(slug="beta", nombre="Beta", orden=0)
+
+        response = client.get(reverse("catalogo:lista"))
+
+        # "Beta" tiene orden 0; "Alfa A" y "Alfa B" empatan en orden 1 y se
+        # desempatan por nombre; "Zeta" tiene orden 2.
+        assert [p.nombre for p in response.context["proyectos"]] == [
+            "Beta", "Alfa A", "Alfa B", "Zeta",
+        ]
