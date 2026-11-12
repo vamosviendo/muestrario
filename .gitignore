@@ -4,3 +4,4 @@ notas
 .opencode
 .venv
 __pycache__
+*.sqlite3

@@ -1,0 +1,18 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Muestrario{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'catalogo/css/catalogo.css' %}">
+</head>
+<body>
+  <header class="encabezado">
+    <a class="marca" href="{% url 'catalogo:lista' %}">Muestrario</a>
+  </header>
+  <main class="contenido">
+    {% block contenido %}{% endblock %}
+  </main>
+</body>
+</html>

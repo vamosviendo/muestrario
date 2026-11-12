@@ -1,0 +1,37 @@
+{% extends "catalogo/base.html" %}
+
+{% block title %}Proyectos — Muestrario{% endblock %}
+
+{% block contenido %}
+<h1>Proyectos</h1>
+<ul class="lista_proyectos">
+  {% for proyecto in proyectos %}
+    <li class="class_proyecto" id="id_proyecto_{{ proyecto.slug }}">
+      <h2 class="nombre_proyecto">
+        <a class="class_link_detalle"
+           id="id_link_detalle_{{ proyecto.slug }}"
+           href="{{ proyecto.get_absolute_url }}">{{ proyecto.nombre }}</a>
+      </h2>
+      <p class="resumen">{{ proyecto.resumen }}</p>
+
+      {% if proyecto.tecnologias.all %}
+        <ul class="tecnologias">
+          {% for tecnologia in proyecto.tecnologias.all %}
+            <li class="class_tecnologia">{{ tecnologia.nombre }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if proyecto.get_demo_url %}
+        <a class="class_link_demo"
+           id="id_link_demo_{{ proyecto.slug }}"
+           href="{{ proyecto.get_demo_url }}"
+           target="_blank"
+           rel="noopener noreferrer">Abrir demo</a>
+      {% endif %}
+    </li>
+  {% empty %}
+    <li>No hay proyectos cargados.</li>
+  {% endfor %}
+</ul>
+{% endblock %}
