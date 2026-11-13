@@ -46,3 +46,7 @@ class TestDetalleProyecto:
         response = client.get(proyecto.get_absolute_url())
         assert response.status_code == 200
         assert response.context["proyecto"] == proyecto
+
+    def test_devuelve_404_si_no_existe(self, client):
+        response = client.get(reverse("catalogo:detalle", args=["no-existe"]))
+        assert response.status_code == 404

@@ -1,0 +1,84 @@
+{% extends "catalogo/base.html" %}
+
+{% block title %}{{ proyecto.nombre }} — Muestrario{% endblock %}
+
+{% block contenido %}
+<article class="proyecto_detalle" id="id_proyecto_detalle">
+  <h1>{{ proyecto.nombre }}</h1>
+  <p class="resumen">{{ proyecto.resumen }}</p>
+
+  {% if proyecto.descripcion %}
+    <div class="descripcion">{{ proyecto.descripcion|linebreaks }}</div>
+  {% endif %}
+
+  {% if proyecto.tecnologias.all %}
+    <section>
+      <h2>Tecnologías</h2>
+      <ul class="tecnologias">
+        {% for tecnologia in proyecto.tecnologias.all %}
+          <li class="class_tecnologia">{{ tecnologia.nombre }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <section>
+    <h2>Funcionalidades</h2>
+    {% if proyecto.features.all %}
+      <ul class="features">
+        {% for feature in proyecto.features.all %}
+          <li class="class_feature {% if feature.implementada %}implementada{% else %}planificada{% endif %}">
+            {{ feature.descripcion }}
+            {% if feature.implementada %}
+              <span class="estado">Implementada</span>
+            {% else %}
+              <span class="estado">Planificada</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Lista de funcionalidades en preparación.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Capturas</h2>
+    {% if proyecto.capturas.all %}
+      <div class="capturas">
+        {% for captura in proyecto.capturas.all %}
+          <figure class="class_captura">
+            <img src="{{ captura.imagen.url }}"
+                 alt="{{ captura.alt|default:proyecto.nombre }}">
+            {% if captura.alt %}
+              <figcaption>{{ captura.alt }}</figcaption>
+            {% endif %}
+          </figure>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>Capturas en preparación.</p>
+    {% endif %}
+  </section>
+
+  <nav class="enlaces">
+    {% if proyecto.get_demo_url %}
+      <a class="class_link_demo"
+         id="id_link_demo_{{ proyecto.slug }}"
+         href="{{ proyecto.get_demo_url }}"
+         target="_blank"
+         rel="noopener noreferrer">Abrir demo</a>
+    {% endif %}
+    {% if proyecto.repositorio_url %}
+      <a href="{{ proyecto.repositorio_url }}"
+         target="_blank"
+         rel="noopener noreferrer">Código fuente</a>
+    {% endif %}
+    {% if proyecto.sitio_online_url %}
+      <a href="{{ proyecto.sitio_online_url }}"
+         target="_blank"
+         rel="noopener noreferrer">Sitio online</a>
+    {% endif %}
+  </nav>
+</article>
+{% endblock %}

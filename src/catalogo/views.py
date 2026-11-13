@@ -18,3 +18,5 @@ class ListaProyectosView(ListView):
 
 class DetalleProyectoView(DetailView):
     model = Proyecto
+    template_name = "catalogo/detalle.html"
+
