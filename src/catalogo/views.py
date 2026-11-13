@@ -1,5 +1,4 @@
-from django.shortcuts import render
-from django.views.generic import ListView, View
+from django.views.generic import DetailView, ListView
 
 from catalogo.models import Proyecto
 
@@ -17,5 +16,5 @@ class ListaProyectosView(ListView):
         )
 
 
-class DetalleProyectoView(View):
-    pass
+class DetalleProyectoView(DetailView):
+    model = Proyecto

@@ -38,3 +38,11 @@ class TestListaProyectos:
         assert [p.nombre for p in response.context["proyectos"]] == [
             "Beta", "Alfa A", "Alfa B", "Zeta",
         ]
+
+
+@pytest.mark.django_db
+class TestDetalleProyecto:
+    def test_muestra_el_proyecto(self, client, proyecto):
+        response = client.get(proyecto.get_absolute_url())
+        assert response.status_code == 200
+        assert response.context["proyecto"] == proyecto

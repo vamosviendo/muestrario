@@ -3,6 +3,11 @@ from django.core.management import call_command
 from selenium.webdriver.common.by import By
 
 
+@pytest.fixture(autouse=True)
+def datos_catalogo(transactional_db):
+    call_command("seed_catalogo")
+
+
 def test_lista_muestra_los_tres_proyectos(browser):
     browser.ir_a_pag()
     proyectos = browser.encontrar_elementos("class_proyecto")
