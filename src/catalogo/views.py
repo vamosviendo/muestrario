@@ -19,4 +19,12 @@ class ListaProyectosView(ListView):
 class DetalleProyectoView(DetailView):
     model = Proyecto
     template_name = "catalogo/detalle.html"
+    context_object_name = "proyecto"
+    slug_field = "slug"
+    slug_url_kwarg = "slug"
+
+    def get_queryset(self):
+        return Proyecto.objects.prefetch_related(
+            "tecnologias", "features", "capturas",
+        )
 
