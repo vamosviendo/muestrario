@@ -3,5 +3,11 @@ notas
 .idea
 .opencode
 .venv
-__pycache__
+__pycache__/
+*.pyc
+.pytest_cache/
 *.sqlite3
+media/
+staticfiles/
+.env
+

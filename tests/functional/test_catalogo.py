@@ -4,7 +4,7 @@ from selenium.webdriver.common.by import By
 
 
 @pytest.fixture(autouse=True)
-def datos_catalogo(transactional_db):
+def datos_catalogo(transactional_db, temporary_media_root):
     call_command("seed_catalogo")
 
 

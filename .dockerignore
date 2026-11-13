@@ -1,0 +1,16 @@
+.git
+**/.git
+.gitmodules
+.idea
+.opencode
+.venv
+notas
+tests
+db.sqlite3
+media
+staticfiles
+__pycache__
+**/__pycache__
+*.pyc
+**/*.pyc
+.env
