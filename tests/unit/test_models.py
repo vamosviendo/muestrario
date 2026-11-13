@@ -1,6 +1,8 @@
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 import pytest
 
+from catalogo.models import Feature, Proyecto
 from tests.utils import crear_proyecto
 
 
@@ -38,3 +40,13 @@ class TestProyecto:
         settings.DEMO_PORTS = {}
         proyecto = crear_proyecto()
         assert proyecto.get_demo_url() == ""
+
+    def test_se_ordena_por_orden_y_nombre(self):
+        tercero = crear_proyecto("tercero", orden=2)
+        primero = crear_proyecto("primero", orden=1)
+        segundo = crear_proyecto("segundo", orden=1)
+        assert list(Proyecto.todes()) == [primero, segundo, tercero]
+
+    def test_slug_unico(self, proyecto):
+        with pytest.raises(ValidationError):
+            crear_proyecto(nombre="otro")

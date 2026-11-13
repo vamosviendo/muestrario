@@ -1,4 +1,8 @@
+from io import BytesIO
+
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from selenium.webdriver.firefox.options import Options
 
 from tests.utils import crear_proyecto
@@ -30,3 +34,10 @@ def temporary_media_root(tmp_path, settings):
 @pytest.fixture
 def proyecto():
     return crear_proyecto()
+
+
+@pytest.fixture
+def imagen_png():
+    buffer = BytesIO()
+    Image.new("RGB", (20, 20), "red").save(buffer, format="PNG")
+    return SimpleUploadedFile("captura.png", buffer.getvalue(), content_type="image/png")
