@@ -1,7 +1,7 @@
 import pytest
 from django.core.management import call_command
 
-from catalogo.models import Captura, Proyecto
+from catalogo.models import Captura, Proyecto, Tecnologia
 
 
 @pytest.mark.django_db
@@ -17,6 +17,10 @@ class TestSeedCatalogo:
         call_command("seed_catalogo")
         for proyecto in Proyecto.todes():
             assert proyecto.capturas.count() == 1
+
+    def test_crea_tecnologias(self):
+        call_command("seed_catalogo")
+        assert Tecnologia.cantidad() >= 4
 
     def test_es_idempotente(self):
         call_command("seed_catalogo")
