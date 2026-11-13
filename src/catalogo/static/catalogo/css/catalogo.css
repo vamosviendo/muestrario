@@ -1,0 +1,134 @@
+:root {
+  --fondo: #f6f7f9;
+  --texto: #1f2328;
+  --tarjeta: #ffffff;
+  --borde: #d0d7de;
+  --acento: #1f6feb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+.encabezado {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--borde);
+  background: var(--tarjeta);
+}
+
+.marca {
+  color: var(--texto);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.contenido {
+  width: min(1100px, 100% - 2rem);
+  margin: 2rem auto;
+}
+
+.lista_proyectos {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.class_proyecto {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.class_proyecto h2 {
+  margin-top: 0;
+}
+
+.class_link_detalle {
+  color: var(--acento);
+  text-decoration: none;
+}
+
+.class_link_detalle:hover {
+  text-decoration: underline;
+}
+
+.tecnologias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+}
+
+.class_tecnologia {
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  padding: 0.15rem 0.6rem;
+}
+
+.class_link_demo {
+  display: inline-block;
+  margin-top: 0.5rem;
+  background: var(--acento);
+  border-radius: 0.5rem;
+  color: #ffffff;
+  padding: 0.5rem 0.9rem;
+  text-decoration: none;
+}
+
+.class_link_demo:hover {
+  filter: brightness(1.1);
+}
+
+.capturas {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.class_captura {
+  margin: 0;
+}
+
+.class_captura img {
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+  display: block;
+  height: auto;
+  max-width: 100%;
+}
+
+.class_feature {
+  margin-bottom: 0.5rem;
+}
+
+.estado {
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+}
+
+.enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2rem;
+}
