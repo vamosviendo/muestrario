@@ -13,7 +13,7 @@ class TestListaProyectos:
         assert b"finper" in response.content
         assert list(response.context["proyectos"]) == list(Proyecto.todes())
 
-    def test_incluye_link_de_demo(self, client, settings, request):
+    def test_incluye_link_de_demo(self, client, settings):
         settings.DEMO_BASE_DOMAIN = ""
         settings.DEMO_PORTS = {"finper": 8004}
         crear_proyecto()

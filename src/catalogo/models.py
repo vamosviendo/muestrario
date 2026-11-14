@@ -98,4 +98,4 @@ class Captura(MiModel):
         ordering = ("proyecto", "orden")
 
     def __str__(self):
-        return f"{self.proyecto}: " + self.alt or f"Captura {self.pk}"
+        return f"{self.proyecto}: {self.alt or f'Captura {self.pk}'}"

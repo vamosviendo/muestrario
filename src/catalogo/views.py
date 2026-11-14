@@ -11,7 +11,7 @@ class ListaProyectosView(ListView):
     def get_queryset(self):
         return (
             Proyecto.objects
-                # .prefetch_related("tecnologias", "features", "capturas")
+                .prefetch_related("tecnologias")
                 .order_by("orden", "nombre")
         )
 

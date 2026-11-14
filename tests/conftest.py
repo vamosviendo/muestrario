@@ -34,10 +34,3 @@ def temporary_media_root(tmp_path, settings):
 @pytest.fixture
 def proyecto():
     return crear_proyecto()
-
-
-@pytest.fixture
-def imagen_png():
-    buffer = BytesIO()
-    Image.new("RGB", (20, 20), "red").save(buffer, format="PNG")
-    return SimpleUploadedFile("captura.png", buffer.getvalue(), content_type="image/png")

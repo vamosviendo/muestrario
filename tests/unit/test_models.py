@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 import pytest
 
-from catalogo.models import Feature, Proyecto
+from catalogo.models import Proyecto
 from tests.utils import crear_proyecto
 
 
