@@ -6,9 +6,12 @@
 .venv
 notas
 tests
-db.sqlite3
-media
-staticfiles
+*.sqlite3
+**/*.sqlite3
+/media
+**/media
+/staticfiles
+**/staticfiles
 __pycache__
 **/__pycache__
 *.pyc

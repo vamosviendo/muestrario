@@ -4,7 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     TZ=America/Argentina/Buenos_Aires
 
-RUN adduser --disbled-password --uid 1234 muestrario
+RUN adduser --disabled-password --uid 1234 muestrario
 
 RUN python -m venv /.venv
 ENV PATH="/.venv/bin:$PATH"
@@ -22,10 +22,10 @@ ENV DJANGO_DB_PATH=/data/db.sqlite3 \
     DJANGO_MEDIA_ROOT=/data/media \
     DJANGO_STATIC_ROOT=/src/staticfiles
 
-RUN mkdir -p /data && chown -R muestrario:muestrario /data/src
+RUN mkdir -p /data && chown -R muestrario:muestrario /data /src
 
 RUN DJANGO_SECRET_KEY=build-only DJANGO_ALLOWED_HOSTS=localhost \
-    python.manage.py collectstatic --noinput --settings=muestrario.settings.production \
+    python manage.py collectstatic --noinput --settings=muestrario.settings.production \
  && chown -R muestrario:muestrario /src/staticfiles
 
 USER muestrario
