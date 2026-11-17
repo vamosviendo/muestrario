@@ -18,6 +18,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'vvmodel',
     'catalogo',
+    'vvdemo',
 ]
 
 MIDDLEWARE = [
