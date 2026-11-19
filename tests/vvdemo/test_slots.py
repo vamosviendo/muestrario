@@ -59,3 +59,11 @@ def test_acquire_falla_si_no_existe_la_base_semilla(crear_manager, sid, slots_ro
 
     assert not (slots_root / sid).exists()
     assert list(slots_root.glob(".*.tmp-*")) == []
+
+
+def test_acquire_crea_media_vacia_si_falta_la_semilla_de_media(crear_manager, sid, tmp_path):
+    manager = crear_manager(seed_media=tmp_path / "no-existe")
+
+    with manager.acquire(sid) as slot:
+        assert slot.media_path.is_dir()
+        assert list(slot.media_path.iterdir()) == []

@@ -26,10 +26,15 @@ class SlotManager:
             raise FileNotFoundError(f"No existe la base de datos semilla {sid}")
 
         path = self.root / sid
+        media_path = path / "media"
+
+        path.mkdir(parents=True, exist_ok=True)
+        media_path.mkdir(exist_ok=True)
+
         yield SimpleNamespace(
             root=self.root,
             path=path,
             db_path=path / "db.sqlite3",
-            media_path=path / "media",
+            media_path=media_path,
             meta_path=path / "meta.json",
         )
