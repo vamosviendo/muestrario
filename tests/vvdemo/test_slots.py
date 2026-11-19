@@ -48,3 +48,14 @@ def test_slot_expone_todas_las_rutas(manager, sid, slots_root):
         assert slot.db_path == slot.path / "db.sqlite3"
         assert slot.media_path == slot.path / "media"
         assert slot.meta_path == slot.path / "meta.json"
+
+
+def test_acquire_falla_si_no_existe_la_base_semilla(crear_manager, sid, slots_root, tmp_path):
+    manager = crear_manager(seed_db=tmp_path / "no-existe.sqlite3")
+
+    with pytest.raises(FileNotFoundError, match=f"No existe la base de datos semilla {sid}"):
+        with manager.acquire(sid):
+            pass
+
+    assert not (slots_root / sid).exists()
+    assert list(slots_root.glob(".*.tmp-*")) == []

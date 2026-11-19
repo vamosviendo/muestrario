@@ -22,6 +22,9 @@ class SlotManager:
 
     @contextmanager
     def acquire(self, sid):
+        if not self.seed_db.exists():
+            raise FileNotFoundError(f"No existe la base de datos semilla {sid}")
+
         path = self.root / sid
         yield SimpleNamespace(
             root=self.root,
