@@ -67,3 +67,14 @@ def test_acquire_crea_media_vacia_si_falta_la_semilla_de_media(crear_manager, si
     with manager.acquire(sid) as slot:
         assert slot.media_path.is_dir()
         assert list(slot.media_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("sufijo", ["-wal", "-shm", "-journal"])
+def test_acquire_copia_sidecars_de_sqlite(crear_manager, sid, seed_root, sufijo):
+    sidecar = seed_root / f"db.sqlite3{sufijo}"
+    sidecar.write_text(f"contenido{sufijo}", encoding="utf-8")
+    manager = crear_manager()
+
+    with manager.acquire(sid) as slot:
+        destino = slot.db_path.with_name(f"db.sqlite3{sufijo}")
+        assert destino.read_text(encoding="utf-8") == f"contenido{sufijo}"

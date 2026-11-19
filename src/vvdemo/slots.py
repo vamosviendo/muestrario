@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 from pathlib import Path
+from shutil import copy2
 from types import SimpleNamespace
 
 
@@ -30,6 +31,11 @@ class SlotManager:
 
         path.mkdir(parents=True, exist_ok=True)
         media_path.mkdir(exist_ok=True)
+
+        for sufijo in ["-wal", "-shm", "-journal"]:
+            origen = self.seed_db.with_name(self.seed_db.name + sufijo)
+            if origen.exists():
+                copy2(origen, path / origen.name)
 
         yield SimpleNamespace(
             root=self.root,
