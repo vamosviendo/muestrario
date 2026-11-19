@@ -78,3 +78,13 @@ def test_acquire_copia_sidecars_de_sqlite(crear_manager, sid, seed_root, sufijo)
     with manager.acquire(sid) as slot:
         destino = slot.db_path.with_name(f"db.sqlite3{sufijo}")
         assert destino.read_text(encoding="utf-8") == f"contenido{sufijo}"
+
+
+def test_acquire_no_expira_en_el_limite_del_ttl(crear_manager, sid, reloj):
+    manager = crear_manager(ttl=10)
+    with manager.acquire(sid) as slot:
+        assert slot.created_at == 1000.0
+
+    reloj["valor"] = 1010.0
+    with manager.acquire(sid) as slot:
+        assert slot.created_at == 1000.0
