@@ -88,3 +88,23 @@ def test_acquire_no_expira_en_el_limite_del_ttl(crear_manager, sid, reloj):
     reloj["valor"] = 1010.0
     with manager.acquire(sid) as slot:
         assert slot.created_at == 1000.0
+
+
+@pytest.mark.parametrize(
+    "contenido",
+    [
+        "no es json",
+        "{}",
+        '{"created_at": "x", "last_seen": 1}',
+        '{"created_at": 1}',
+    ],
+)
+def test_acquire_recrea_slot_con_meta_invalida(manager, sid, slots_root, contenido):
+    slot_path = slots_root / sid
+    slot_path.mkdir(parents=True)
+    (slot_path / "meta.json").write_text(contenido, encoding="utf-8")
+    (slot_path / "db.sqlite3").write_text("viejo", encoding="utf-8")
+
+    with manager.acquire(sid) as slot:
+        with sqlite3.connect(slot.db_path) as conn:
+            assert conn.execute("SELECT valor FROM demo").fetchone() == ("seed",)

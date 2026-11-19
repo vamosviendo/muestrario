@@ -25,11 +25,14 @@ class SlotManager:
 
     @contextmanager
     def acquire(self, sid):
+        ahora = time.time()
+
         # Si no existe la base de datos semilla, no se puede adquirir el slot
         if not self.seed_db.exists():
             raise FileNotFoundError(f"No existe la base de datos semilla {sid}")
 
         path = self.root / sid
+        db_path = path / "db.sqlite3"
         media_path = path / "media"
         meta_path = path / "meta.json"
 
@@ -43,23 +46,37 @@ class SlotManager:
             if origen.exists():
                 copy2(origen, path / origen.name)
 
-        # Si el slot no expiró, created_at se persiste y reutiliza
-        ahora = time.time()
-        if meta_path.exists():
+        # Si recibe datos meta inválidos, recrea slot.
+        try:
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
-            if ahora - meta["created_at"] > self.ttl:   # TODO: Si, como supongo, esto slot expirado, debe ser extraído
-                created_at = ahora
-            else:
-                created_at = meta["created_at"]
-        else:
-            created_at = ahora
+            if not isinstance(meta, dict):
+                meta = None
+            elif not isinstance(meta.get("created_at"), (int, float)):
+                meta = None
+            elif not isinstance(meta.get("last_seen"), (int, float)):
+                meta = None
+        except (OSError, json.JSONDecodeError):
+            meta = None
 
-        meta_path.write_text(json.dumps({"created_at": created_at}), encoding="utf-8")
+        # Si el slot no expiró y datos meta son válidos, created_at
+        # se persiste y reutiliza
+        recrear = meta is None or ahora - meta["created_at"] > self.ttl  # TODO: Si, como supongo, esto determina
+                                                                         # slot expirado, debe ser extraído (def expiro(self, ahora)
+        if recrear:
+            copy2(self.seed_db, db_path)
+            created_at = ahora
+        else:
+            created_at = meta["created_at"]
+
+        meta_path.write_text(
+            json.dumps({"sid": sid, "created_at": created_at, "last_seen": ahora}),
+            encoding="utf-8"
+        )
 
         yield SimpleNamespace(
             root=self.root,
             path=path,
-            db_path=path / "db.sqlite3",
+            db_path=db_path,
             media_path=media_path,
             meta_path=meta_path,
             created_at=created_at,
