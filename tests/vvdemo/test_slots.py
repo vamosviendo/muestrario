@@ -39,3 +39,12 @@ def test_guarda_valores_con_el_tipo_apropiado(seed_root, slots_root):
 
     for value in (manager.ttl, manager.max_slots):
         assert type(value) is int, f"Valor {value} no es de tipo int sino de {type(value)}"
+
+
+def test_slot_expone_todas_las_rutas(manager, sid, slots_root):
+    with manager.acquire(sid) as slot:
+        assert slot.root == slots_root
+        assert slot.path == slots_root / sid
+        assert slot.db_path == slot.path / "db.sqlite3"
+        assert slot.media_path == slot.path / "media"
+        assert slot.meta_path == slot.path / "meta.json"

@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 
 class SidInvalido(ValueError):
@@ -21,4 +22,11 @@ class SlotManager:
 
     @contextmanager
     def acquire(self, sid):
-        pass
+        path = self.root / sid
+        yield SimpleNamespace(
+            root=self.root,
+            path=path,
+            db_path=path / "db.sqlite3",
+            media_path=path / "media",
+            meta_path=path / "meta.json",
+        )
