@@ -65,8 +65,8 @@ class SlotManager:
 
         # Si el slot no expiró y datos meta son válidos, created_at
         # se persiste y reutiliza
-        recrear = meta is None or ahora - meta["created_at"] > self.ttl  # TODO: Si, como supongo, esto determina
-                                                                         # slot expirado, debe ser extraído (def expiro(self, ahora)
+        recrear = meta is None or ahora - meta["last_seen"] > self.ttl  # TODO: Si, como supongo, esto determina
+                                                                        # slot expirado, debe ser extraído (def expiro(self, ahora)
         if recrear:
             copy2(self.seed_db, db_path)
             created_at = ahora

@@ -152,3 +152,19 @@ def test_acquire_reutiliza_el_slot_y_actualiza_last_seen(manager, sid, reloj):
         assert slot.last_seen == 1100.0
         with sqlite3.connect(slot.db_path) as conn:
             assert conn.execute("SELECT valor FROM demo").fetchone() == ("modificado",)
+
+
+def test_acquire_renueva_el_ttl_con_last_seen(crear_manager, sid, reloj):
+    manager = crear_manager(ttl=100)
+    with manager.acquire(sid) as slot:
+        assert slot.created_at == 1000.0
+
+    reloj["valor"] = 1050.0
+    with manager.acquire(sid) as slot:
+        assert slot.created_at == 1000.0
+        assert slot.last_seen == 1050.0
+
+    reloj["valor"] = 1120.0
+    with manager.acquire(sid) as slot:
+        assert slot.created_at == 1000.0
+        assert slot.last_seen == 1120.0
