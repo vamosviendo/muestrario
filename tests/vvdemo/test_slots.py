@@ -108,3 +108,9 @@ def test_acquire_recrea_slot_con_meta_invalida(manager, sid, slots_root, conteni
     with manager.acquire(sid) as slot:
         with sqlite3.connect(slot.db_path) as conn:
             assert conn.execute("SELECT valor FROM demo").fetchone() == ("seed",)
+
+
+def test_acquire_crea_lock_con_permisos_0600(manager, sid, slots_root):
+    with manager.acquire(sid):
+        lock = slots_root / ".locks" / f"{sid}.lock"
+        assert stat.S_IMODE(lock.stat().st_mode) == 0o600

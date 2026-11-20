@@ -31,6 +31,11 @@ class SlotManager:
         if not self.seed_db.exists():
             raise FileNotFoundError(f"No existe la base de datos semilla {sid}")
 
+        # Crear lock con permisos 0600
+        self.locks_dir.mkdir(parents=True, exist_ok=True)
+        lock = self.locks_dir / f"{sid}.lock"
+        lock.touch(mode=0o600)
+
         path = self.root / sid
         db_path = path / "db.sqlite3"
         media_path = path / "media"
