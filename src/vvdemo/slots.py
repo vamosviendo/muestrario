@@ -2,7 +2,7 @@ import json
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from shutil import copy2
+from shutil import copy2, copytree
 from types import SimpleNamespace
 
 
@@ -69,6 +69,8 @@ class SlotManager:
                                                                         # slot expirado, debe ser extraído (def expiro(self, ahora)
         if recrear:
             copy2(self.seed_db, db_path)
+            if self.seed_media.exists():
+                copytree(self.seed_media, media_path, dirs_exist_ok=True)
             created_at = ahora
         else:
             created_at = meta["created_at"]
@@ -79,6 +81,7 @@ class SlotManager:
         )
 
         yield SimpleNamespace(
+            sid=sid,
             root=self.root,
             path=path,
             db_path=db_path,

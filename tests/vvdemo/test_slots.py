@@ -168,3 +168,19 @@ def test_acquire_renueva_el_ttl_con_last_seen(crear_manager, sid, reloj):
     with manager.acquire(sid) as slot:
         assert slot.created_at == 1000.0
         assert slot.last_seen == 1120.0
+
+
+def test_acquire_crea_slot_y_copia_seed(manager, sid, slots_root):
+    with manager.acquire(sid) as slot:
+        assert slot.sid == sid
+        assert slot.path == slots_root / sid
+        assert slot.db_path.exists()
+        assert slot.media_path.joinpath("foto.txt").read_text(encoding="utf-8") == "imagen"
+
+        with sqlite3.connect(slot.db_path) as conn:
+            assert conn.execute("SELECT valor FROM demo").fetchone() == ("seed",)
+
+        meta = json.loads(slot.meta_path.read_text(encoding="utf-8"))
+        assert meta["sid"] == sid
+        assert slot.created_at == meta["created_at"]
+        assert slot.last_seen == meta["last_seen"]
