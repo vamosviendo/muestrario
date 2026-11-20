@@ -85,4 +85,5 @@ class SlotManager:
             media_path=media_path,
             meta_path=meta_path,
             created_at=created_at,
+            last_seen=ahora,
         )

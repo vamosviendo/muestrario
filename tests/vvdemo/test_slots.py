@@ -114,3 +114,41 @@ def test_acquire_crea_lock_con_permisos_0600(manager, sid, slots_root):
     with manager.acquire(sid):
         lock = slots_root / ".locks" / f"{sid}.lock"
         assert stat.S_IMODE(lock.stat().st_mode) == 0o600
+
+
+def test_meta_no_deja_archivos_temporales(manager, sid):
+    with manager.acquire(sid) as slot:
+        assert not slot.meta_path.with_name("meta.json.tmp").exists()
+
+
+def test_acquire_guarda_el_lock_fuera_del_slot(manager, sid, slots_root):
+    with manager.acquire(sid):
+        assert (slots_root / ".locks" / f"{sid}.lock").exists()
+        assert not (slots_root / sid / ".locks").exists()
+
+
+def test_acquire_recrea_un_slot_expirado(crear_manager, sid, reloj):
+    manager = crear_manager(ttl=10)
+    with manager.acquire(sid) as slot:
+        assert slot.created_at == 1000.0
+
+    reloj["valor"] = 1011.0
+    with manager.acquire(sid) as slot:
+        assert slot.created_at == 1011.0
+        with sqlite3.connect(slot.db_path) as conn:
+            assert conn.execute("SELECT valor FROM demo").fetchone() == ("seed",)
+
+
+def test_acquire_reutiliza_el_slot_y_actualiza_last_seen(manager, sid, reloj):
+    with manager.acquire(sid) as slot:
+        assert slot.created_at == 1000.0
+        assert slot.last_seen == 1000.0
+        with sqlite3.connect(slot.db_path) as conn:
+            conn.execute("UPDATE demo SET valor = 'modificado'")
+
+    reloj["valor"] = 1100.0
+    with manager.acquire(sid) as slot:
+        assert slot.created_at == 1000.0
+        assert slot.last_seen == 1100.0
+        with sqlite3.connect(slot.db_path) as conn:
+            assert conn.execute("SELECT valor FROM demo").fetchone() == ("modificado",)
