@@ -249,3 +249,38 @@ def test_reset_elimina_el_slot_y_los_archivos_wal(manager, sid):
 def test_reset_rechaza_sid_invalido(manager):
     with pytest.raises(SidInvalido):
         manager.reset("invalido")
+
+
+def test_cleanup_respeta_un_slot_ocupado(crear_manager, sid, reloj):
+    manager = crear_manager(ttl=10)
+    with manager.acquire(sid):
+        reloj["valor"] = 1011.0
+        assert manager.cleanup() == []
+        assert (manager.root / sid).exists()
+
+    reloj["valor"] = 1012.0
+    assert manager.cleanup() == [sid]
+    assert not (manager.root / sid).exists()
+
+
+def test_acquire_libera_el_lock_si_falla_el_contexto(crear_manager, sid, reloj):
+    manager = crear_manager(ttl=10)
+
+    with pytest.raises(RuntimeError):
+        with manager.acquire(sid):
+            raise RuntimeError("falla")
+
+    reloj["valor"] = 1011.0
+    assert manager.cleanup() == [sid]
+
+
+def test_cleanup_elimina_libres_y_respeta_ocupados(crear_manager, slots_root, reloj):
+    manager = crear_manager(ttl=10)
+
+    with manager.acquire("a" * 32):
+        with manager.acquire("b" * 32):
+            pass
+        reloj["valor"] = 1011.0
+        assert manager.cleanup() == ["b" * 32]
+        assert (slots_root / ("a" * 32)).exists()
+        assert not (slots_root / ("b" * 32)).exists()
