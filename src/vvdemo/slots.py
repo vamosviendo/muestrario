@@ -126,3 +126,8 @@ class SlotManager:
 
         return eliminados
 
+    def reset(self, sid):
+        if not isinstance(sid, str) or not SID_RE.fullmatch(sid):
+            raise SidInvalido(sid)
+
+        rmtree(self.root / sid, ignore_errors=True)

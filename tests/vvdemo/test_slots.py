@@ -215,3 +215,37 @@ def test_cleanup_elimina_slots_expirados(crear_manager, sid, reloj):
     reloj["valor"] = 1011.0
     assert manager.cleanup() == [sid]
     assert not (manager.root / sid).exists()
+
+
+def test_cleanup_ignora_directorios_ocultos(manager, slots_root):
+    slots_root.mkdir(parents=True)
+    oculto = slots_root / ".tmp-oculto"
+    oculto.mkdir()
+
+    assert manager.cleanup() == []
+    assert oculto.exists()
+
+
+def test_cleanup_ignora_archivos_sueltos(manager, slots_root):
+    slots_root.mkdir(parents=True)
+    archivo = slots_root / "no-es-un-slot"
+    archivo.write_text("x", encoding="utf-8")
+
+    assert manager.cleanup() == []
+    assert archivo.exists()
+
+
+def test_reset_elimina_el_slot_y_los_archivos_wal(manager, sid):
+    with manager.acquire(sid) as slot:
+        slot.db_path.with_name("db.sqlite3-wal").write_text("wal", encoding="utf-8")
+        slot.db_path.with_name("db.sqlite3-shm").write_text("shm", encoding="utf-8")
+        slot.media_path.joinpath("foto.txt").write_text("otra", encoding="utf-8")
+
+    manager.reset(sid)
+    assert not slot.path.exists()
+    manager.reset(sid)
+
+
+def test_reset_rechaza_sid_invalido(manager):
+    with pytest.raises(SidInvalido):
+        manager.reset("invalido")
