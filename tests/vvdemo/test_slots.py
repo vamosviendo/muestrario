@@ -284,3 +284,27 @@ def test_cleanup_elimina_libres_y_respeta_ocupados(crear_manager, slots_root, re
         assert manager.cleanup() == ["b" * 32]
         assert (slots_root / ("a" * 32)).exists()
         assert not (slots_root / ("b" * 32)).exists()
+
+
+def test_acquire_desaloja_el_slot_menos_reciente(crear_manager, slots_root, reloj):
+    manager = crear_manager(max_slots=2)
+    with manager.acquire("a" * 32):
+        pass
+    reloj["valor"] = 1100.0
+    with manager.acquire("b" * 32):
+        pass
+    reloj["valor"] = 1200.0
+    with manager.acquire("c" * 32):
+        pass
+
+    assert not (slots_root / ("a" * 32)).exists()
+    assert (slots_root / ("b" * 32)).exists()
+    assert (slots_root / ("c" * 32)).exists()
+
+
+def test_acquire_falla_si_todos_los_slots_estan_ocupados(crear_manager):
+    manager = crear_manager(max_slots=1)
+    with manager.acquire("a" * 32):
+        with pytest.raises(SlotNoDisponible):
+            with manager.acquire("b" * 32):
+                pass

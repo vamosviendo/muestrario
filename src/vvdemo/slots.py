@@ -50,6 +50,10 @@ class SlotManager:
             media_path = path / "media"
             meta_path = path / "meta.json"
 
+            # Antes de creaqr un slot nuevo, asegurar cupo
+            if not path.exists():
+                self._hacer_espacio()
+
             # Asegurarse de que existe un directorio de media
             path.mkdir(parents=True, exist_ok=True)
             media_path.mkdir(exist_ok=True)
@@ -160,3 +164,34 @@ class SlotManager:
             except OSError:
                 pass
             os.close(fd)
+
+    def _slots(self):
+        if not self.root.exists():
+            return []
+        return [
+            path for path in self.root.iterdir()
+            if path.is_dir() and not path.name.startswith(".") and SID_RE.fullmatch(path.name)
+        ]
+
+    def _last_seen(self, slot_path):
+        try:
+            meta = json.loads((slot_path / "meta.json").read_text(encoding="utf-8"))
+            last_seen = meta["last_seen"]
+        except (OSError, KeyError, TypeError, json.JSONDecodeError):
+            return 0
+        return last_seen if isinstance(last_seen, (int, float)) else 0
+
+    def _hacer_espacio(self):
+        slots = self._slots()
+        if len(slots) < self.max_slots:
+            return
+
+        for slot_path in sorted(slots, key=self._last_seen):
+            try:
+                with self._lock(slot_path.name, blocking=False):
+                    rmtree(slot_path)
+                    return
+            except _LockOcupado:
+                continue
+
+        raise SlotNoDisponible("No hay slots de demostración disponibles")
