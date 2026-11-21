@@ -3,7 +3,7 @@ import re
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from shutil import copy2, copytree
+from shutil import copy2, copytree, rmtree
 from types import SimpleNamespace
 
 
@@ -97,3 +97,17 @@ class SlotManager:
             created_at=created_at,
             last_seen=ahora,
         )
+
+    def cleanup(self):
+        eliminados = []
+        if not self.root.exists():
+            return eliminados
+
+        for slot_path in self.root.iterdir():
+            if not slot_path.is_dir() or not SID_RE.fullmatch(slot_path.name):
+                continue
+            if not (slot_path / "meta.json").exists():
+                rmtree(slot_path)
+                eliminados.append(slot_path.name)
+
+        return eliminados

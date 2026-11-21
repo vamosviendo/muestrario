@@ -195,3 +195,13 @@ def test_acquire_rechaza_sid_invalido(manager, sid_invalido):
     with pytest.raises(SidInvalido):
         with manager.acquire(sid_invalido):
             pass
+
+
+def test_cleanup_elimina_slots_sin_meta(manager, slots_root):
+    sid = "c" * 32
+    slot_path = slots_root / sid
+    slot_path.mkdir(parents=True)
+    slot_path.joinpath("db.sqlite3").write_text("sin meta", encoding="utf-8")
+
+    assert manager.cleanup() == [sid]
+    assert not slot_path.exists()
