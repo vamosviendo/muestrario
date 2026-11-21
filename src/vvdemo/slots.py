@@ -72,8 +72,7 @@ class SlotManager:
 
         # Si el slot no expiró y datos meta son válidos, created_at
         # se persiste y reutiliza
-        recrear = meta is None or ahora - meta["last_seen"] > self.ttl  # TODO: Si, como supongo, esto determina
-                                                                        # slot expirado, debe ser extraído (def expiro(self, ahora)
+        recrear = meta is None or ahora - meta["last_seen"] > self.ttl  # TODO: extraer _expired
         if recrear:
             copy2(self.seed_db, db_path)
             if self.seed_media.exists():
@@ -103,11 +102,27 @@ class SlotManager:
         if not self.root.exists():
             return eliminados
 
+        ahora = time.time()
         for slot_path in self.root.iterdir():
             if not slot_path.is_dir() or not SID_RE.fullmatch(slot_path.name):
                 continue
-            if not (slot_path / "meta.json").exists():
+
+            meta_path = slot_path / "meta.json"
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                meta = None
+
+            if not isinstance(meta, dict):
+                meta = None
+            elif not isinstance(meta.get("created_at"), (int, float)):
+                meta = None
+            elif not isinstance(meta.get("last_seen"), (int, float)):
+                meta = None
+
+            if meta is None or ahora - meta["last_seen"] > self.ttl:    # TODO: extraer _expired
                 rmtree(slot_path)
                 eliminados.append(slot_path.name)
 
         return eliminados
+

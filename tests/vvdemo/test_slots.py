@@ -205,3 +205,13 @@ def test_cleanup_elimina_slots_sin_meta(manager, slots_root):
 
     assert manager.cleanup() == [sid]
     assert not slot_path.exists()
+
+
+def test_cleanup_elimina_slots_expirados(crear_manager, sid, reloj):
+    manager = crear_manager(ttl=10)
+    with manager.acquire(sid):
+        pass
+
+    reloj["valor"] = 1011.0
+    assert manager.cleanup() == [sid]
+    assert not (manager.root / sid).exists()
