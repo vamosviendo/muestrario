@@ -1,9 +1,13 @@
 import json
+import re
 import time
 from contextlib import contextmanager
 from pathlib import Path
 from shutil import copy2, copytree
 from types import SimpleNamespace
+
+
+SID_RE = re.compile(r"^[0-9a-f]{32}$")
 
 
 class SidInvalido(ValueError):
@@ -25,6 +29,9 @@ class SlotManager:
 
     @contextmanager
     def acquire(self, sid):
+        if not isinstance(sid, str) or not SID_RE.fullmatch(sid):
+            raise SidInvalido(f"SID inválido: {sid!r}")
+
         ahora = time.time()
 
         # Si no existe la base de datos semilla, no se puede adquirir el slot

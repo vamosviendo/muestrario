@@ -184,3 +184,14 @@ def test_acquire_crea_slot_y_copia_seed(manager, sid, slots_root):
         assert meta["sid"] == sid
         assert slot.created_at == meta["created_at"]
         assert slot.last_seen == meta["last_seen"]
+
+
+@pytest.mark.parametrize(
+    "sid_invalido",
+    ["", "abc", "A" * 32, "a" * 31, "a" * 33, "../" + "a" * 32, None, 123, b"a" * 32],
+    ids=["vacio", "corto", "mayusculas", "31-caracteres", "33-caracteres", "path-traversal", "none", "int", "bytes"],
+)
+def test_acquire_rechaza_sid_invalido(manager, sid_invalido):
+    with pytest.raises(SidInvalido):
+        with manager.acquire(sid_invalido):
+            pass
