@@ -1,3 +1,26 @@
+"""Slots de demostración aislados por visitante.
+
+Cada slot es un directorio que contiene una copia propia de la base de datos
+SQLite y de los archivos media, sembrada desde un ``seed`` común. Este módulo
+gestiona su creación perezosa, reutilización, expiración por inactividad y
+desalojo cuando se alcanza ``max_slots``.
+
+El nombre del slot (``sid``) es un UUID en hexadecimal (32 caracteres) y se
+valida contra ``SID_RE`` antes de usarlo como componente de ruta.
+
+Layout en disco::
+
+    <root>/
+    ├── .locks/<sid>.lock      # flock exclusivo por slot
+    ├── <sid>/
+    │   ├── db.sqlite3         # copia del seed (más -wal/-shm/-journal)
+    │   ├── media/             # copia del seed o vacío
+    │   └── meta.json          # {"sid", "created_at", "last_seen"}
+    └── .<sid>.tmp-<uuid>/     # temporal de creación, se renombra al publicar
+
+No depende de Django. La exclusión mutua usa ``fcntl.flock`` y es válida entre
+procesos del mismo host.
+"""
 import fcntl
 import json
 import os
@@ -27,6 +50,11 @@ class _LockOcupado(RuntimeError):
 
 @dataclass(frozen=True)
 class Slot:
+    """ Instantánea inmutable del estado de un slot, leída de ``meta.json``.
+        ``created_at`` es el momento de creación y no cambia;
+        ``last_seen`` es el último acceso y define el TTL: el slot expira
+        cuando ``time.time() - last_seen > ttl``.
+    """
     sid: str
     root: Path
     created_at: float | int
@@ -50,7 +78,20 @@ class Slot:
 
 
 class SlotManager:
+    """ Crea, reutiliza y elimina los slots de demostración bajo ``root``.
+        No guarda estado propio: toda la información vive en disco, por lo que
+        puede reconstruirse en cada request. La concurrencia entre procesos del
+        mismo host se resuelve con un lock exclusivo por ``sid``.
+    """
     def __init__(self, root, seed_db, seed_media, ttl=1800, max_slots=20):
+        """ Args:
+            root: raíz de los slots; se crea si no existe.
+            seed_db: base SQLite semilla que se copia en cada slot.
+            seed_media: directorio semilla de media; si no existe, el slot
+                obtiene un ``media/`` vacío.
+            ttl: segundos de inactividad antes de considerar expirado un slot.
+            max_slots: cantidad máxima de slots existentes.
+        """
         self.root = Path(root)
         self.seed_db = Path(seed_db)
         self.seed_media = Path(seed_media)
@@ -60,6 +101,20 @@ class SlotManager:
 
     @contextmanager
     def acquire(self, sid):
+        """ Garantiza un slot utilizable para ``sid`` y lo cede al consumidor.
+            Si el slot no existe lo crea; si está expirado o su ``meta.json``
+            es ilegible lo recrea; si está vigente lo reutiliza actualizando su
+            ``last_seen`` (TTL deslizante). Sin cupo, desaloja primero un slot
+            expirado y luego el de menor ``last_seen``, salteando los que están
+            en uso.
+
+        Args:
+            sid: identificador hexadecimal de 32 caracteres (``uuid4().hex``).
+
+        Yields:
+            Slot: el slot existente o recién creado, con ``last_seen`` igual al
+            momento de la adquisición.
+        """
         _validar_sid(sid)
 
         self._preparar_dirs()
@@ -80,12 +135,27 @@ class SlotManager:
             yield slot
 
     def reset(self, sid):
+        """ Elimina el slot de ``sid`` si existe.
+            Toma el lock exclusivo antes de borrar y es idempotente: un ``sid``
+            inexistente no produce error.
+
+            Raises:
+                SidInvalido: si ``sid`` no es válido.
+        """
         _validar_sid(sid)
         self._preparar_dirs()
         with self._lock(sid):
             self._eliminar_slot(self.root / sid)
 
     def cleanup(self):
+        """ Borra los slots sin meta válido o expirados.
+
+            Saltea los slots ocupados sin esperar (lock no bloqueante), por lo
+            que puede ejecutarse con la aplicación en marcha.
+
+            Returns:
+                list[str]: los ``sid`` efectivamente eliminados.
+        """
         self._preparar_dirs()
         eliminados = []
 
