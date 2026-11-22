@@ -69,9 +69,10 @@ def test_acquire_falla_sin_dejar_temporales_si_no_existe_la_base_semilla(crear_m
         El mensaje incluye el SID solicitado y no se deja en disco ni el slot
         ni temporales a medio crear.
     """
-    manager = crear_manager(seed_db=tmp_path / "no-existe.sqlite3")
+    seed_db = tmp_path / "no-existe.sqlite3"
+    manager = crear_manager(seed_db=seed_db)
 
-    with pytest.raises(FileNotFoundError, match=f"No existe la base de datos semilla {sid}"):
+    with pytest.raises(FileNotFoundError, match=f"No existe la base de datos semilla: {seed_db}"):
         with manager.acquire(sid):
             pass
 

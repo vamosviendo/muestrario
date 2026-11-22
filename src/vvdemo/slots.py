@@ -2,11 +2,12 @@ import fcntl
 import json
 import os
 import re
+import shutil
 import time
+import uuid
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
-from shutil import copy2, copytree, rmtree
-from types import SimpleNamespace
 
 
 SID_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -24,6 +25,30 @@ class _LockOcupado(RuntimeError):
     pass
 
 
+@dataclass(frozen=True)
+class Slot:
+    sid: str
+    root: Path
+    created_at: float | int
+    last_seen: float | int
+
+    @property
+    def path(self):
+        return self.root / self.sid
+
+    @property
+    def db_path(self):
+        return self.path / "db.sqlite3"
+
+    @property
+    def media_path(self):
+        return self.path / "media"
+
+    @property
+    def meta_path(self):
+        return self.path / "meta.json"
+
+
 class SlotManager:
     def __init__(self, root, seed_db, seed_media, ttl=1800, max_slots=20):
         self.root = Path(root)
@@ -35,112 +60,46 @@ class SlotManager:
 
     @contextmanager
     def acquire(self, sid):
-        if not isinstance(sid, str) or not SID_RE.fullmatch(sid):
-            raise SidInvalido(f"SID inválido: {sid!r}")
+        _validar_sid(sid)
+
+        self._preparar_dirs()
 
         with self._lock(sid):
-            ahora = time.time()
+            slot = self._leer_slot(sid)
+            if slot is not None and self._expirado(slot):
+                self._eliminar_slot(slot.path)
+                slot = None
 
-            # Si no existe la base de datos semilla, no se puede adquirir el slot
-            if not self.seed_db.exists():
-                raise FileNotFoundError(f"No existe la base de datos semilla {sid}")
-
-            path = self.root / sid
-            db_path = path / "db.sqlite3"
-            media_path = path / "media"
-            meta_path = path / "meta.json"
-
-            # Antes de creaqr un slot nuevo, asegurar cupo
-            if not path.exists():
+            if slot is None:
+                self._eliminar_slot(self.root / sid)
                 self._hacer_espacio()
-
-            # Asegurarse de que existe un directorio de media
-            path.mkdir(parents=True, exist_ok=True)
-            media_path.mkdir(exist_ok=True)
-
-            # Copiar sidecars de base de datos semilla
-            for sufijo in ["-wal", "-shm", "-journal"]:
-                origen = self.seed_db.with_name(self.seed_db.name + sufijo)
-                if origen.exists():
-                    copy2(origen, path / origen.name)
-
-            # Si recibe datos meta inválidos, recrea slot.
-            try:
-                meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                if not isinstance(meta, dict):
-                    meta = None
-                elif not isinstance(meta.get("created_at"), (int, float)):
-                    meta = None
-                elif not isinstance(meta.get("last_seen"), (int, float)):
-                    meta = None
-            except (OSError, json.JSONDecodeError):
-                meta = None
-
-            # Si el slot no expiró y datos meta son válidos, created_at
-            # se persiste y reutiliza
-            recrear = meta is None or ahora - meta["last_seen"] > self.ttl  # TODO: extraer _expired
-            if recrear:
-                copy2(self.seed_db, db_path)
-                if self.seed_media.exists():
-                    copytree(self.seed_media, media_path, dirs_exist_ok=True)
-                created_at = ahora
+                slot = self._crear(sid)
             else:
-                created_at = meta["created_at"]
+                slot = self._tocar(slot)
 
-            meta_path.write_text(
-                json.dumps({"sid": sid, "created_at": created_at, "last_seen": ahora}),
-                encoding="utf-8"
-            )
+            yield slot
 
-            yield SimpleNamespace(
-                sid=sid,
-                root=self.root,
-                path=path,
-                db_path=db_path,
-                media_path=media_path,
-                meta_path=meta_path,
-                created_at=created_at,
-                last_seen=ahora,
-            )
+    def reset(self, sid):
+        _validar_sid(sid)
+        self._preparar_dirs()
+        with self._lock(sid):
+            self._eliminar_slot(self.root / sid)
 
     def cleanup(self):
+        self._preparar_dirs()
         eliminados = []
-        if not self.root.exists():
-            return eliminados
 
-        ahora = time.time()
-        for slot_path in self.root.iterdir():
-            if not slot_path.is_dir() or not SID_RE.fullmatch(slot_path.name):
-                continue
-
+        for slot_path in self._slots():
             try:
                 with self._lock(slot_path.name, blocking=False):
-                    meta_path = slot_path / "meta.json"
-                    try:
-                        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                    except (OSError, json.JSONDecodeError):
-                        meta = None
-
-                    if not isinstance(meta, dict):
-                        meta = None
-                    elif not isinstance(meta.get("created_at"), (int, float)):
-                        meta = None
-                    elif not isinstance(meta.get("last_seen"), (int, float)):
-                        meta = None
-
-                    if meta is None or ahora - meta["last_seen"] > self.ttl:    # TODO: extraer _expired
-                        rmtree(slot_path)
+                    slot = self._leer_slot(slot_path.name)
+                    if slot is None or self._expirado(slot):
+                        self._eliminar_slot(slot_path)
                         eliminados.append(slot_path.name)
             except _LockOcupado:
                 continue
 
         return eliminados
-
-    def reset(self, sid):
-        if not isinstance(sid, str) or not SID_RE.fullmatch(sid):
-            raise SidInvalido(sid)
-
-        rmtree(self.root / sid, ignore_errors=True)
 
     @contextmanager
     def _lock(self, sid, blocking=True):
@@ -165,6 +124,10 @@ class SlotManager:
                 pass
             os.close(fd)
 
+    def _preparar_dirs(self):
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.locks_dir.mkdir(parents=True, exist_ok=True)
+
     def _slots(self):
         if not self.root.exists():
             return []
@@ -172,6 +135,98 @@ class SlotManager:
             path for path in self.root.iterdir()
             if path.is_dir() and not path.name.startswith(".") and SID_RE.fullmatch(path.name)
         ]
+
+    def _leer_slot(self, sid):
+        slot_path = self.root / sid
+        if not slot_path.is_dir():
+            return None
+
+        meta = self._leer_meta(slot_path / "meta.json")
+        if meta is None:
+            return None
+
+        return Slot(
+            sid=sid,
+            root=self.root,
+            created_at=float(meta["created_at"]),
+            last_seen=float(meta["last_seen"]),
+        )
+
+    def _crear(self, sid):
+        ahora = time.time()
+        slot_path = self.root / sid
+        temp_path = self.root / f".{sid}.tmp-{uuid.uuid4().hex}"
+        temp_path.mkdir(parents=True)
+
+        try:
+            self._copiar_db(temp_path / "db.sqlite3")
+            self._copiar_media(temp_path / "media")
+            self._escribir_meta(
+                temp_path / "meta.json",
+                {"sid": sid, "created_at": ahora, "last_seen": ahora},
+            )
+            temp_path.rename(slot_path)
+        except Exception:
+            self._eliminar_slot(temp_path)
+            raise
+
+        return Slot(sid=sid, root=self.root, created_at=ahora, last_seen=ahora)
+        # return Slot(sid=sid, root=self.root, created_at=float(ahora), last_seen=float(ahora))
+
+    def _copiar_db(self, destino):
+        if not self.seed_db.is_file():
+            raise FileNotFoundError(
+                f"No existe la base de datos semilla: {self.seed_db}"
+            )
+
+        shutil.copy2(self.seed_db, destino)
+        # Los sidecars de SQLite viajan con la base para no perder
+        # transacciones pendientes.
+        for sufijo in ("-wal", "-shm", "-journal"):
+            origen = self.seed_db.with_name(f"{self.seed_db.name}{sufijo}")
+            if origen.exists():
+                shutil.copy2(origen, destino.with_name(f"{destino.name}{sufijo}"))
+
+    def _copiar_media(self, destino):
+        if self.seed_media.is_dir():
+            shutil.copytree(self.seed_media, destino)
+        else:
+            destino.mkdir(parents=True)
+
+    @staticmethod
+    def _escribir_meta(meta_path, meta):
+        temp_path = meta_path.with_name(f"{meta_path.name}.tmp")
+        with open(temp_path, "w", encoding="utf-8") as meta_file:
+            json.dump(meta, meta_file)
+        os.replace(temp_path, meta_path)
+
+    @staticmethod
+    def _leer_meta(meta_path):
+        try:
+            with open(meta_path, encoding="utf-8") as meta_file:
+                meta = json.load(meta_file)
+            return {
+                "created_at": float(meta["created_at"]),
+                "last_seen": float(meta["last_seen"]),
+            }
+        except (FileNotFoundError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+            return None
+
+    def _tocar(self, slot):
+        ahora = time.time()
+        self._escribir_meta(
+            slot.meta_path,
+            {"sid": slot.sid, "created_at": slot.created_at, "last_seen": ahora},
+        )
+        return Slot(
+            sid=slot.sid,
+            root=self.root,
+            created_at=slot.created_at,
+            last_seen=ahora,
+        )
+
+    def _expirado(self, slot):
+        return time.time() - slot.last_seen > self.ttl
 
     def _last_seen(self, slot_path):
         try:
@@ -189,9 +244,19 @@ class SlotManager:
         for slot_path in sorted(slots, key=self._last_seen):
             try:
                 with self._lock(slot_path.name, blocking=False):
-                    rmtree(slot_path)
+                    shutil.rmtree(slot_path)
                     return
             except _LockOcupado:
                 continue
 
         raise SlotNoDisponible("No hay slots de demostración disponibles")
+
+    @staticmethod
+    def _eliminar_slot(slot_path):
+        if slot_path.exists():
+            shutil.rmtree(slot_path, ignore_errors=True)
+
+def _validar_sid(sid):
+    if not isinstance(sid, str) or not SID_RE.fullmatch(sid):
+        raise SidInvalido(f"SID inválido: {sid!r}")
+    return sid
