@@ -29,9 +29,11 @@ class SandboxMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        sid = uuid.uuid4().hex
+        sid = request.COOKIES.get(settings.DEMO_COOKIE_NAME) or uuid.uuid4().hex
+
         with get_slot_manager().acquire(sid) as slot:
             request.demo_slot = slot
+            request.demo_sid = sid
 
             original_db = connections["default"].settings_dict["NAME"]
             original_db_setting = settings.DATABASES["default"]["NAME"]

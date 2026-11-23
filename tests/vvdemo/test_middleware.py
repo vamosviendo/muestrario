@@ -201,3 +201,48 @@ def test_sandbox_restaura_un_storage_existente_al_terminar(rf, demo_settings, es
 
         assert visto["storage_durante"] == str(visto["slot"].media_path)
         assert storage.location == original_storage
+
+
+def test_integrativo_sandbox_asigna_slot_y_restaura_el_estado(rf, demo_settings):
+    original_db = connections["default"].settings_dict["NAME"]
+    original_db_setting = settings.DATABASES["default"]["NAME"]
+    original_media = settings.MEDIA_ROOT
+    storage = FileSystemStorage()
+    original_storage = storage.location
+    vistos = {}
+
+    def get_response(request):
+        vistos["slot"] = request.demo_slot
+        vistos["db"] = connections["default"].settings_dict["NAME"]
+        vistos["media"] = settings.MEDIA_ROOT
+        vistos["storage"] = storage.location
+        return HttpResponse("ok")
+
+    with override_settings(**demo_settings):
+        response = SandboxMiddleware(get_response)(rf.get("/"))
+
+        assert response.status_code == 200
+        assert vistos["db"] == str(vistos["slot"].db_path)
+        assert vistos["media"] == vistos["slot"].media_path
+        assert vistos["storage"] == str(vistos["slot"].media_path)
+        assert response.cookies["demo_sid"].value == vistos["slot"].sid
+        assert int(response.cookies["demo_sid"]["max-age"]) == 1800
+
+        assert connections["default"].settings_dict["NAME"] == original_db
+        assert settings.DATABASES["default"]["NAME"] == original_db_setting
+        assert settings.MEDIA_ROOT == original_media
+        assert storage.location == original_storage
+
+
+def test_sandbox_reutiliza_el_sid_de_la_cookie(rf, demo_settings):
+    sid = "a" * 32
+    with override_settings(**demo_settings):
+        with get_slot_manager().acquire(sid):
+            pass
+
+        request = rf.get("/", HTTP_COOKIE=f"demo_sid={sid}")
+        response = SandboxMiddleware(lambda req: HttpResponse(req.demo_sid))(request)
+
+        assert request.demo_sid == sid
+        assert response.content == sid.encode()
+        assert response.cookies["demo_sid"].value == sid
