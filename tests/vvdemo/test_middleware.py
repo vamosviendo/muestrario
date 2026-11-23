@@ -277,3 +277,13 @@ def test_sandbox_reset_elimina_el_slot_y_las_cookies(rf, demo_settings, slots_ro
         assert not (slots_root / sid).exists()
         assert int(response.cookies["demo_sid"]["max-age"]) == 0
         assert int(response.cookies["sessionid"]["max-age"]) == 0
+
+
+def test_sandbox_devuelve_503_si_no_hay_slots(rf, demo_settings, slots_root):
+    sid = "a" * 32
+    with override_settings(**{**demo_settings, "DEMO_MAX_SLOTS": 1}):
+        with get_slot_manager().acquire(sid):
+            response = SandboxMiddleware(lambda req: HttpResponse("ok"))(rf.get("/"))
+
+        assert response.status_code == 503
+        assert slots_root.joinpath(sid).exists()

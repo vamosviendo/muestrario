@@ -3,10 +3,10 @@ import uuid
 from django.conf import settings
 from django.core.signals import setting_changed
 from django.db import connections
-from django.http import HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect
 
 from vvdemo.conf import get_slot_manager
-from vvdemo.slots import SID_RE
+from vvdemo.slots import SID_RE, SlotNoDisponible
 
 
 class SandboxMiddleware:
@@ -46,36 +46,43 @@ class SandboxMiddleware:
         if not sid or not SID_RE.fullmatch(sid):
             sid = uuid.uuid4().hex
 
-        with get_slot_manager().acquire(sid) as slot:
-            request.demo_slot = slot
-            request.demo_sid = sid
+        try:
+            with get_slot_manager().acquire(sid) as slot:
+                request.demo_slot = slot
+                request.demo_sid = sid
 
-            original_db = connections["default"].settings_dict["NAME"]
-            original_db_setting = settings.DATABASES["default"]["NAME"]
-            original_media_root = settings.MEDIA_ROOT
+                original_db = connections["default"].settings_dict["NAME"]
+                original_db_setting = settings.DATABASES["default"]["NAME"]
+                original_media_root = settings.MEDIA_ROOT
 
-            connections["default"].close()
-            connections["default"].settings_dict["NAME"] = str(slot.db_path)
-            settings.DATABASES["default"]["NAME"] = str(slot.db_path)
-            settings.MEDIA_ROOT = slot.media_path
-            setting_changed.send(
-                sender=settings.__class__,
-                setting="MEDIA_ROOT",
-                value=slot.media_path,
-                enter=True,
-            )
+                connections["default"].close()
+                connections["default"].settings_dict["NAME"] = str(slot.db_path)
+                settings.DATABASES["default"]["NAME"] = str(slot.db_path)
+                settings.MEDIA_ROOT = slot.media_path
+                setting_changed.send(
+                    sender=settings.__class__,
+                    setting="MEDIA_ROOT",
+                    value=slot.media_path,
+                    enter=True,
+                )
 
-            response = self.get_response(request)
+                response = self.get_response(request)
 
-            connections["default"].close()
-            connections["default"].settings_dict["NAME"] = original_db
-            settings.DATABASES["default"]["NAME"] = original_db_setting
-            settings.MEDIA_ROOT = original_media_root
-            setting_changed.send(
-                sender=settings.__class__,
-                setting="MEDIA_ROOT",
-                value=original_media_root,
-                enter=False,
+                connections["default"].close()
+                connections["default"].settings_dict["NAME"] = original_db
+                settings.DATABASES["default"]["NAME"] = original_db_setting
+                settings.MEDIA_ROOT = original_media_root
+                setting_changed.send(
+                    sender=settings.__class__,
+                    setting="MEDIA_ROOT",
+                    value=original_media_root,
+                    enter=False,
+                )
+        except SlotNoDisponible:
+            response = HttpResponse(
+                "No hay demos disponibles en este momento. Intente más tarde.",
+                status=503,
+                content_type="text/plain",
             )
 
         response.set_cookie(
