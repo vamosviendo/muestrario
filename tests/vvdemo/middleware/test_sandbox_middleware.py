@@ -311,3 +311,16 @@ def test_cookie_tiene_atributos_de_seguridad(rf, demo_settings, estado_db, estad
     assert cookie["domain"] == "example.test"
     assert cookie["path"] == "/"
     assert int(cookie["max-age"]) == 1800
+
+
+def test_reset_elimina_cookies_con_el_dominio_configurado(rf, demo_settings):
+    with override_settings(**{**demo_settings, "DEMO_COOKIE_DOMAIN": "example.test"}):
+        response = SandboxMiddleware(
+            lambda req: pytest.fail("El reset no debe llamar a la vista"),
+        )(rf.get("/__demo/reset/"))
+
+    for nombre in ("demo_sid", "sessionid"):
+        cookie = response.cookies[nombre]
+        assert cookie["domain"] == "example.test"
+        assert cookie["path"] == "/"
+        assert int(cookie["max-age"]) == 0

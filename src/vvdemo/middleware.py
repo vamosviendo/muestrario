@@ -37,8 +37,13 @@ class SandboxMiddleware:
                 get_slot_manager().reset(sid)
 
             response = HttpResponseRedirect("/")
-            response.delete_cookie(settings.DEMO_COOKIE_NAME)
-            response.delete_cookie(settings.SESSION_COOKIE_NAME)
+            cookie_kwargs = {"path": "/"}
+            domain = getattr(settings, "DEMO_COOKIE_DOMAIN", "")
+            if domain:
+                cookie_kwargs["domain"] = domain
+
+            response.delete_cookie(settings.DEMO_COOKIE_NAME, **cookie_kwargs)
+            response.delete_cookie(settings.SESSION_COOKIE_NAME, **cookie_kwargs)
             return response
 
         sid = request.COOKIES.get(settings.DEMO_COOKIE_NAME)
