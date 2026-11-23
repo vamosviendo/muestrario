@@ -246,3 +246,13 @@ def test_sandbox_reutiliza_el_sid_de_la_cookie(rf, demo_settings):
         assert request.demo_sid == sid
         assert response.content == sid.encode()
         assert response.cookies["demo_sid"].value == sid
+
+
+def test_sandbox_reemplaza_una_cookie_invalida(rf, demo_settings):
+    with override_settings(**demo_settings):
+        request = rf.get("/", HTTP_COOKIE="demo_sid=invalido")
+        response = SandboxMiddleware(lambda req: HttpResponse("ok"))(request)
+
+        assert len(request.demo_sid) == 32
+        assert request.demo_sid.isalnum()
+        assert response.cookies["demo_sid"].value == request.demo_sid

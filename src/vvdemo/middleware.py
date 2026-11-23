@@ -5,6 +5,7 @@ from django.core.signals import setting_changed
 from django.db import connections
 
 from vvdemo.conf import get_slot_manager
+from vvdemo.slots import SID_RE
 
 
 class SandboxMiddleware:
@@ -29,7 +30,10 @@ class SandboxMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        sid = request.COOKIES.get(settings.DEMO_COOKIE_NAME) or uuid.uuid4().hex
+        sid = request.COOKIES.get(settings.DEMO_COOKIE_NAME)
+
+        if not sid or not SID_RE.fullmatch(sid):
+            sid = uuid.uuid4().hex
 
         with get_slot_manager().acquire(sid) as slot:
             request.demo_slot = slot
