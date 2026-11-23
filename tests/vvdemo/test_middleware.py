@@ -287,3 +287,18 @@ def test_sandbox_devuelve_503_si_no_hay_slots(rf, demo_settings, slots_root):
 
         assert response.status_code == 503
         assert slots_root.joinpath(sid).exists()
+
+
+def test_sandbox_restaura_el_estado_si_la_vista_falla(rf, demo_settings):
+    original_db = connections["default"].settings_dict["NAME"]
+    original_media = settings.MEDIA_ROOT
+
+    def get_response(request):
+        raise RuntimeError("falla")
+
+    with override_settings(**demo_settings):
+        with pytest.raises(RuntimeError):
+            SandboxMiddleware(get_response)(rf.get("/"))
+
+        assert connections["default"].settings_dict["NAME"] == original_db
+        assert settings.MEDIA_ROOT == original_media

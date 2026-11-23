@@ -66,18 +66,20 @@ class SandboxMiddleware:
                     enter=True,
                 )
 
-                response = self.get_response(request)
+                try:
+                    response = self.get_response(request)
+                finally:
+                    connections["default"].close()
+                    connections["default"].settings_dict["NAME"] = original_db
+                    settings.DATABASES["default"]["NAME"] = original_db_setting
+                    settings.MEDIA_ROOT = original_media_root
+                    setting_changed.send(
+                        sender=settings.__class__,
+                        setting="MEDIA_ROOT",
+                        value=original_media_root,
+                        enter=False,
+                    )
 
-                connections["default"].close()
-                connections["default"].settings_dict["NAME"] = original_db
-                settings.DATABASES["default"]["NAME"] = original_db_setting
-                settings.MEDIA_ROOT = original_media_root
-                setting_changed.send(
-                    sender=settings.__class__,
-                    setting="MEDIA_ROOT",
-                    value=original_media_root,
-                    enter=False,
-                )
         except SlotNoDisponible:
             response = HttpResponse(
                 "No hay demos disponibles en este momento. Intente más tarde.",
