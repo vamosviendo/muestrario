@@ -31,10 +31,19 @@ class SandboxMiddleware:
         sid = uuid.uuid4().hex
         with get_slot_manager().acquire(sid) as slot:
             request.demo_slot = slot
+
+            original_db = connections["default"].settings_dict["NAME"]
+            original_db_setting = settings.DATABASES["default"]["NAME"]
+
             connections["default"].close()
             connections["default"].settings_dict["NAME"] = str(slot.db_path)
             settings.DATABASES["default"]["NAME"] = str(slot.db_path)
+
             response = self.get_response(request)
+
+            connections["default"].close()
+            connections["default"].settings_dict["NAME"] = original_db
+            settings.DATABASES["default"]["NAME"] = original_db_setting
 
         response.set_cookie(
             settings.DEMO_COOKIE_NAME,

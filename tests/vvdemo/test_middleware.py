@@ -117,3 +117,21 @@ def test_sandbox_cambia_la_conexion_durante_la_vista(rf, demo_settings, estado_d
 
     assert visto["db"] == str(visto["slot"].db_path)
     assert visto["db_setting"] == str(visto["slot"].db_path)
+
+
+def test_sandbox_restaura_la_conexion_al_terminar(rf, demo_settings, estado_db, estado_media):
+    original_db = connections["default"].settings_dict["NAME"]
+    original_db_setting = settings.DATABASES["default"]["NAME"]
+    visto = {}
+
+    def get_response(request):
+        visto["slot"] = request.demo_slot
+        visto["db_durante"] = connections["default"].settings_dict["NAME"]
+        return HttpResponse("ok")
+
+    with override_settings(**demo_settings):
+        SandboxMiddleware(get_response)(rf.get("/"))
+
+        assert visto["db_durante"] == str(visto["slot"].db_path)
+        assert connections["default"].settings_dict["NAME"] == original_db
+        assert settings.DATABASES["default"]["NAME"] == original_db_setting
