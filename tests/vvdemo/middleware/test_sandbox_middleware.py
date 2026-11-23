@@ -1,24 +1,13 @@
-from types import SimpleNamespace
-
 import pytest
 from django.conf import settings
-from django.contrib.auth import get_user_model
-from django.contrib.auth.models import AnonymousUser
 from django.core.files.storage import FileSystemStorage
 from django.core.signals import setting_changed
 from django.db import connections
-from django.http import HttpResponse, StreamingHttpResponse
+from django.http import HttpResponse
 from django.test import RequestFactory, override_settings
 
 from vvdemo.conf import get_slot_manager
-from vvdemo.middleware import (
-    AdminBlockMiddleware,
-    BannerMiddleware,
-    DemoAutoLoginMiddleware,
-    MediaMiddleware,
-    ReadOnlyMiddleware,
-    SandboxMiddleware,
-)
+from vvdemo.middleware import SandboxMiddleware
 
 
 @pytest.fixture
@@ -72,7 +61,7 @@ def estado_media():
         )
 
 
-def test_sandbox_asigna_el_slot(rf, demo_settings, estado_db, estado_media):
+def test_asigna_el_slot(rf, demo_settings, estado_db, estado_media):
     visto = {}
 
     def get_response(request):
@@ -88,7 +77,7 @@ def test_sandbox_asigna_el_slot(rf, demo_settings, estado_db, estado_media):
     assert visto["slot"].db_path.exists()
 
 
-def test_sandbox_publica_la_cookie_del_sid(rf, demo_settings, estado_db, estado_media):
+def test_publica_la_cookie_del_sid(rf, demo_settings, estado_db, estado_media):
     visto = {}
 
     def get_response(request):
@@ -103,7 +92,7 @@ def test_sandbox_publica_la_cookie_del_sid(rf, demo_settings, estado_db, estado_
     assert int(cookie["max-age"]) == 1800
 
 
-def test_sandbox_cambia_la_conexion_durante_la_vista(rf, demo_settings, estado_db, estado_media):
+def test_cambia_la_conexion_durante_la_vista(rf, demo_settings, estado_db, estado_media):
     visto = {}
 
     def get_response(request):
@@ -119,7 +108,7 @@ def test_sandbox_cambia_la_conexion_durante_la_vista(rf, demo_settings, estado_d
     assert visto["db_setting"] == str(visto["slot"].db_path)
 
 
-def test_sandbox_restaura_la_conexion_al_terminar(rf, demo_settings, estado_db, estado_media):
+def test_restaura_la_conexion_al_terminar(rf, demo_settings, estado_db, estado_media):
     original_db = connections["default"].settings_dict["NAME"]
     original_db_setting = settings.DATABASES["default"]["NAME"]
     visto = {}
@@ -137,7 +126,7 @@ def test_sandbox_restaura_la_conexion_al_terminar(rf, demo_settings, estado_db, 
         assert settings.DATABASES["default"]["NAME"] == original_db_setting
 
 
-def test_sandbox_cambia_media_root_durante_la_vista(rf, demo_settings, estado_db, estado_media):
+def test_cambia_media_root_durante_la_vista(rf, demo_settings, estado_db, estado_media):
     visto = {}
 
     def get_response(request):
@@ -151,7 +140,7 @@ def test_sandbox_cambia_media_root_durante_la_vista(rf, demo_settings, estado_db
     assert visto["media"] == visto["slot"].media_path
 
 
-def test_sandbox_restaura_media_root_al_terminar(rf, demo_settings, estado_db, estado_media):
+def test_restaura_media_root_al_terminar(rf, demo_settings, estado_db, estado_media):
     original_media = settings.MEDIA_ROOT
     visto = {}
 
@@ -167,7 +156,7 @@ def test_sandbox_restaura_media_root_al_terminar(rf, demo_settings, estado_db, e
         assert settings.MEDIA_ROOT == original_media
 
 
-def test_sandbox_actualiza_un_storage_existente_durante_la_vista(rf, demo_settings, estado_db, estado_media):
+def test_actualiza_un_storage_existente_durante_la_vista(rf, demo_settings, estado_db, estado_media):
     storage = FileSystemStorage()
 
     original_storage = storage.location
@@ -186,7 +175,7 @@ def test_sandbox_actualiza_un_storage_existente_durante_la_vista(rf, demo_settin
     assert visto["storage"] == str(visto["slot"].media_path)
 
 
-def test_sandbox_restaura_un_storage_existente_al_terminar(rf, demo_settings, estado_db, estado_media):
+def test_restaura_un_storage_existente_al_terminar(rf, demo_settings, estado_db, estado_media):
     storage = FileSystemStorage()
     original_storage = storage.location
     visto = {}
@@ -203,7 +192,7 @@ def test_sandbox_restaura_un_storage_existente_al_terminar(rf, demo_settings, es
         assert storage.location == original_storage
 
 
-def test_integrativo_sandbox_asigna_slot_y_restaura_el_estado(rf, demo_settings):
+def test_integrativo_asigna_slot_y_restaura_el_estado(rf, demo_settings):
     original_db = connections["default"].settings_dict["NAME"]
     original_db_setting = settings.DATABASES["default"]["NAME"]
     original_media = settings.MEDIA_ROOT
@@ -234,7 +223,7 @@ def test_integrativo_sandbox_asigna_slot_y_restaura_el_estado(rf, demo_settings)
         assert storage.location == original_storage
 
 
-def test_sandbox_reutiliza_el_sid_de_la_cookie(rf, demo_settings):
+def test_reutiliza_el_sid_de_la_cookie(rf, demo_settings):
     sid = "a" * 32
     with override_settings(**demo_settings):
         with get_slot_manager().acquire(sid):
@@ -248,7 +237,7 @@ def test_sandbox_reutiliza_el_sid_de_la_cookie(rf, demo_settings):
         assert response.cookies["demo_sid"].value == sid
 
 
-def test_sandbox_reemplaza_una_cookie_invalida(rf, demo_settings):
+def test_reemplaza_una_cookie_invalida(rf, demo_settings):
     with override_settings(**demo_settings):
         request = rf.get("/", HTTP_COOKIE="demo_sid=invalido")
         response = SandboxMiddleware(lambda req: HttpResponse("ok"))(request)
@@ -258,7 +247,7 @@ def test_sandbox_reemplaza_una_cookie_invalida(rf, demo_settings):
         assert response.cookies["demo_sid"].value == request.demo_sid
 
 
-def test_sandbox_reset_elimina_el_slot_y_las_cookies(rf, demo_settings, slots_root):
+def test_reset_elimina_el_slot_y_las_cookies(rf, demo_settings, slots_root):
     sid = "a" * 32
     with override_settings(**demo_settings):
         with get_slot_manager().acquire(sid):
@@ -279,7 +268,7 @@ def test_sandbox_reset_elimina_el_slot_y_las_cookies(rf, demo_settings, slots_ro
         assert int(response.cookies["sessionid"]["max-age"]) == 0
 
 
-def test_sandbox_devuelve_503_si_no_hay_slots(rf, demo_settings, slots_root):
+def test_devuelve_503_si_no_hay_slots(rf, demo_settings, slots_root):
     sid = "a" * 32
     with override_settings(**{**demo_settings, "DEMO_MAX_SLOTS": 1}):
         with get_slot_manager().acquire(sid):
@@ -289,7 +278,7 @@ def test_sandbox_devuelve_503_si_no_hay_slots(rf, demo_settings, slots_root):
         assert slots_root.joinpath(sid).exists()
 
 
-def test_sandbox_restaura_el_estado_si_la_vista_falla(rf, demo_settings):
+def test_restaura_el_estado_si_la_vista_falla(rf, demo_settings):
     original_db = connections["default"].settings_dict["NAME"]
     original_media = settings.MEDIA_ROOT
 
