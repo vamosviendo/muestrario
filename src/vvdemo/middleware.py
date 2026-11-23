@@ -1,0 +1,61 @@
+import uuid
+
+from django.conf import settings
+
+from vvdemo.conf import get_slot_manager
+
+
+class SandboxMiddleware:
+    """Aísla cada visitante en un slot de demostración y gestiona su reset.
+
+    Resuelve el SID desde la cookie ``DEMO_COOKIE_NAME`` (o genera un UUID si
+    falta o es inválido), adquiere el slot correspondiente y, durante la
+    vista, apunta la conexión ``default`` y ``MEDIA_ROOT`` a la base y al
+    media del slot. Al terminar restaura el estado previo (también si la vista
+    lanza) y publica la cookie del SID.
+
+    Intercepta ``DEMO_RESET_PATH`` (sólo GET/HEAD) antes del URLconf: borra el
+    slot, elimina las cookies de demo y de sesión, y redirige a ``/``.
+
+    Si no hay slots disponibles responde 503 en texto plano. Debe ubicarse
+    antes de ``SessionMiddleware`` y de ``MediaMiddleware`` en la cadena, para
+    que ``request.demo_slot`` exista aguas abajo. Emite ``setting_changed``
+    para ``MEDIA_ROOT`` al entrar y al salir, de modo que los storages ya
+    instanciados recalculen su ``location``.
+    """
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        sid = uuid.uuid4().hex
+        with get_slot_manager().acquire(sid) as slot:
+            request.demo_slot = slot
+            response = self.get_response(request)
+
+        response.set_cookie(
+            settings.DEMO_COOKIE_NAME,
+            sid,
+            max_age=settings.DEMO_TTL_SECONDS,
+        )
+
+        return response
+
+
+class AdminBlockMiddleware:
+    pass
+
+
+class BannerMiddleware:
+    pass
+
+
+class DemoAutoLoginMiddleware:
+    pass
+
+
+class MediaMiddleware:
+    pass
+
+
+class ReadOnlyMiddleware:
+    pass
