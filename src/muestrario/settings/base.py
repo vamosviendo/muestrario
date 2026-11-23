@@ -113,7 +113,7 @@ DEMO_MAX_SLOTS = int(os.environ.get("DEMO_MAX_SLOTS", 20))
 DEMO_COOKIE_NAME = os.environ.get("DEMO_COOKIE_NAME", "demo_sid")
 DEMO_COOKIE_DOMAIN = os.environ.get("DEMO_COOKIE_DOMAIN", "")
 DEMO_COOKIE_SECURE = os.environ.get("DEMO_COOKIE_SECURE", "0").lower() in ("1", "true", "yes", "on")
-DEMO_RESET_PATH = os.environ.get("DEMO_RESET_PATH", "/_demo/reset/")
+DEMO_RESET_PATH = os.environ.get("DEMO_RESET_PATH", "/__demo/reset/")
 DEMO_BANNER_TEXT = os.environ.get(
     "DEMO_BANNER_TEXT",
     "Demo efímera. Los cambios se descartan al finalizar la sesión.",

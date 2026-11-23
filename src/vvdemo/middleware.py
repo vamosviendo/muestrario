@@ -1,4 +1,5 @@
 import uuid
+from contextlib import contextmanager
 
 from django.conf import settings
 from django.core.signals import setting_changed
@@ -6,7 +7,7 @@ from django.db import connections
 from django.http import HttpResponse, HttpResponseRedirect
 
 from vvdemo.conf import get_slot_manager
-from vvdemo.slots import SID_RE, SlotNoDisponible
+from vvdemo.slots import SID_RE, SidInvalido, SlotNoDisponible, validar_sid
 
 
 class SandboxMiddleware:
@@ -31,79 +32,116 @@ class SandboxMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.path == settings.DEMO_RESET_PATH and request.method in ("GET", "HEAD"):
-            sid = request.COOKIES.get(settings.DEMO_COOKIE_NAME)
-            if sid and SID_RE.fullmatch(sid):
-                get_slot_manager().reset(sid)
+        if self._es_reset(request):
+            return self._reset(request)
 
-            response = HttpResponseRedirect("/")
-            cookie_kwargs = {"path": "/"}
-            domain = getattr(settings, "DEMO_COOKIE_DOMAIN", "")
-            if domain:
-                cookie_kwargs["domain"] = domain
-
-            response.delete_cookie(settings.DEMO_COOKIE_NAME, **cookie_kwargs)
-            response.delete_cookie(settings.SESSION_COOKIE_NAME, **cookie_kwargs)
-            return response
-
-        sid = request.COOKIES.get(settings.DEMO_COOKIE_NAME)
-
-        if not sid or not SID_RE.fullmatch(sid):
-            sid = uuid.uuid4().hex
+        sid = self._resolver_sid(request)
+        manager = get_slot_manager()
 
         try:
-            with get_slot_manager().acquire(sid) as slot:
-                request.demo_slot = slot
-                request.demo_sid = sid
-
-                original_db = connections["default"].settings_dict["NAME"]
-                original_db_setting = settings.DATABASES["default"]["NAME"]
-                original_media_root = settings.MEDIA_ROOT
-
-                connections["default"].close()
-                connections["default"].settings_dict["NAME"] = str(slot.db_path)
-                settings.DATABASES["default"]["NAME"] = str(slot.db_path)
-                settings.MEDIA_ROOT = slot.media_path
-                setting_changed.send(
-                    sender=settings.__class__,
-                    setting="MEDIA_ROOT",
-                    value=slot.media_path,
-                    enter=True,
-                )
-
-                try:
-                    response = self.get_response(request)
-                finally:
-                    connections["default"].close()
-                    connections["default"].settings_dict["NAME"] = original_db
-                    settings.DATABASES["default"]["NAME"] = original_db_setting
-                    settings.MEDIA_ROOT = original_media_root
-                    setting_changed.send(
-                        sender=settings.__class__,
-                        setting="MEDIA_ROOT",
-                        value=original_media_root,
-                        enter=False,
-                    )
-
+            with manager.acquire(sid) as slot:
+                return self._con_slot(request, slot, sid)
         except SlotNoDisponible:
-            return HttpResponse(
-                "No hay demos disponibles en este momento. Intente más tarde.",
-                status=503,
-                content_type="text/plain",
-            )
+            return self._sin_slots()
 
+    @staticmethod
+    def _es_reset(request):
+        reset_path = getattr(settings, "DEMO_RESET_PATH", "/__demo_reset")
+        return request.path == reset_path and request.method in ("GET", "HEAD")
+
+    @staticmethod
+    def _sid_valido(sid):
+        try:
+            validar_sid(sid)
+        except SidInvalido:
+            return False
+        return True
+
+    def _resolver_sid(self, request):
+        cookie_name = getattr(settings, "DEMO_COOKIE_NAME", "demo_sid")
+        sid = request.COOKIES.get(cookie_name, "")
+        return sid if self._sid_valido(sid) else uuid.uuid4().hex
+
+    def _reset(self, request):
+        cookie_name = getattr(settings, "DEMO_COOKIE_NAME", "demo_sid")
+        sid = request.COOKIES.get(cookie_name, "")
+        if self._sid_valido(sid):
+            get_slot_manager().reset(sid)
+
+        response = HttpResponseRedirect("/")
+        cookie_kwargs = self._cookie_kwargs()
+        response.delete_cookie(settings.DEMO_COOKIE_NAME, **cookie_kwargs)
+        response.delete_cookie(settings.SESSION_COOKIE_NAME, **cookie_kwargs)
+
+        return response
+
+    def _con_slot(self, request, slot, sid):
+        request.demo_slot = slot
+        request.demo_sid = sid
+
+        with self._estado_del_slot(slot):
+            response = self.get_response(request)
+
+        self._set_cookie(response, sid)
+        return response
+
+    @contextmanager
+    def _estado_del_slot(self, slot):
+        conn = connections["default"]
+        db_anterior = conn.settings_dict["NAME"]
+        db_setting_anterior = settings.DATABASES["default"]["NAME"]
+        media_anterior = settings.MEDIA_ROOT
+
+        conn.close()
+        conn.settings_dict["NAME"] = str(slot.db_path)
+        settings.DATABASES["default"]["NAME"] = str(slot.db_path)
+        settings.MEDIA_ROOT = slot.media_path
+        self._notificar_media(slot.media_path, enter=True)
+
+        try:
+            yield
+        finally:
+            conn.close()
+            conn.settings_dict["NAME"] = db_anterior
+            settings.DATABASES["default"]["NAME"] = db_setting_anterior
+            settings.MEDIA_ROOT = media_anterior
+            self._notificar_media(media_anterior, enter=False)
+
+    @staticmethod
+    def _notificar_media(valor, enter):
+        setting_changed.send(
+            sender=settings.__class__,
+            setting="MEDIA_ROOT",
+            value=valor,
+            enter=enter,
+        )
+
+    def _set_cookie(self, response, sid):
         response.set_cookie(
-            settings.DEMO_COOKIE_NAME,
+            getattr(settings, "DEMO_COOKIE_NAME", "demo_sid"),
             sid,
             max_age=settings.DEMO_TTL_SECONDS,
             httponly=True,
             samesite="Lax",
             secure=bool(getattr(settings, "DEMO_COOKIE_SECURE", False)),
-            domain=getattr(settings, "DEMO_COOKIE_DOMAIN", "") or None,
-            path="/",
+            **self._cookie_kwargs(),
         )
 
-        return response
+    @staticmethod
+    def _sin_slots():
+        return HttpResponse(
+            "No hay demos disponibles en este momento. Intente más tarde.",
+            status=503,
+            content_type="text/plain",
+        )
+
+    @staticmethod
+    def _cookie_kwargs():
+        domain = getattr(settings, "DEMO_COOKIE_DOMAIN", "")
+        kwargs = {"path": "/"}
+        if domain:
+            kwargs["domain"] = domain
+        return kwargs
 
 
 class AdminBlockMiddleware:
