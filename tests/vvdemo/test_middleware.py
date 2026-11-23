@@ -256,3 +256,24 @@ def test_sandbox_reemplaza_una_cookie_invalida(rf, demo_settings):
         assert len(request.demo_sid) == 32
         assert request.demo_sid.isalnum()
         assert response.cookies["demo_sid"].value == request.demo_sid
+
+
+def test_sandbox_reset_elimina_el_slot_y_las_cookies(rf, demo_settings, slots_root):
+    sid = "a" * 32
+    with override_settings(**demo_settings):
+        with get_slot_manager().acquire(sid):
+            pass
+
+        request = rf.get(
+            "/__demo/reset/",
+            HTTP_COOKIE=f"demo_sid={sid}; sessionid=abc",
+        )
+        response = SandboxMiddleware(
+            lambda req: pytest.fail("El reset no debe llamar a la vista"),
+        )(request)
+
+        assert response.status_code == 302
+        assert response.url == "/"
+        assert not (slots_root / sid).exists()
+        assert int(response.cookies["demo_sid"]["max-age"]) == 0
+        assert int(response.cookies["sessionid"]["max-age"]) == 0

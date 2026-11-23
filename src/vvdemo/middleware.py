@@ -3,6 +3,7 @@ import uuid
 from django.conf import settings
 from django.core.signals import setting_changed
 from django.db import connections
+from django.http import HttpResponseRedirect
 
 from vvdemo.conf import get_slot_manager
 from vvdemo.slots import SID_RE
@@ -30,6 +31,16 @@ class SandboxMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path == settings.DEMO_RESET_PATH and request.method in ("GET", "HEAD"):
+            sid = request.COOKIES.get(settings.DEMO_COOKIE_NAME)
+            if sid and SID_RE.fullmatch(sid):
+                get_slot_manager().reset(sid)
+
+            response = HttpResponseRedirect("/")
+            response.delete_cookie(settings.DEMO_COOKIE_NAME)
+            response.delete_cookie(settings.SESSION_COOKIE_NAME)
+            return response
+
         sid = request.COOKIES.get(settings.DEMO_COOKIE_NAME)
 
         if not sid or not SID_RE.fullmatch(sid):
