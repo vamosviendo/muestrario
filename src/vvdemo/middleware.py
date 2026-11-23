@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.db import connections
 
 from vvdemo.conf import get_slot_manager
 
@@ -30,6 +31,9 @@ class SandboxMiddleware:
         sid = uuid.uuid4().hex
         with get_slot_manager().acquire(sid) as slot:
             request.demo_slot = slot
+            connections["default"].close()
+            connections["default"].settings_dict["NAME"] = str(slot.db_path)
+            settings.DATABASES["default"]["NAME"] = str(slot.db_path)
             response = self.get_response(request)
 
         response.set_cookie(

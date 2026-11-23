@@ -101,3 +101,19 @@ def test_sandbox_publica_la_cookie_del_sid(rf, demo_settings, estado_db, estado_
     cookie = response.cookies["demo_sid"]
     assert cookie.value == visto["slot"].sid
     assert int(cookie["max-age"]) == 1800
+
+
+def test_sandbox_cambia_la_conexion_durante_la_vista(rf, demo_settings, estado_db, estado_media):
+    visto = {}
+
+    def get_response(request):
+        visto["slot"] = request.demo_slot
+        visto["db"] = connections["default"].settings_dict["NAME"]
+        visto["db_setting"] = settings.DATABASES["default"]["NAME"]
+        return HttpResponse("ok")
+
+    with override_settings(**demo_settings):
+        SandboxMiddleware(get_response)(rf.get("/"))
+
+    assert visto["db"] == str(visto["slot"].db_path)
+    assert visto["db_setting"] == str(visto["slot"].db_path)
