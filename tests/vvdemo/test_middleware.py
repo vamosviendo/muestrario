@@ -165,3 +165,39 @@ def test_sandbox_restaura_media_root_al_terminar(rf, demo_settings, estado_db, e
 
         assert visto["media_durante"] == visto["slot"].media_path
         assert settings.MEDIA_ROOT == original_media
+
+
+def test_sandbox_actualiza_un_storage_existente_durante_la_vista(rf, demo_settings, estado_db, estado_media):
+    storage = FileSystemStorage()
+
+    original_storage = storage.location
+    assert original_storage == str(settings.MEDIA_ROOT)
+
+    visto = {}
+
+    def get_response(request):
+        visto["slot"] = request.demo_slot
+        visto["storage"] = storage.location
+        return HttpResponse("ok")
+
+    with override_settings(**demo_settings):
+        SandboxMiddleware(get_response)(rf.get("/"))
+
+    assert visto["storage"] == str(visto["slot"].media_path)
+
+
+def test_sandbox_restaura_un_storage_existente_al_terminar(rf, demo_settings, estado_db, estado_media):
+    storage = FileSystemStorage()
+    original_storage = storage.location
+    visto = {}
+
+    def get_response(request):
+        visto["slot"] = request.demo_slot
+        visto["storage_durante"] = storage.location
+        return HttpResponse("ok")
+
+    with override_settings(**demo_settings):
+        SandboxMiddleware(get_response)(rf.get("/"))
+
+        assert visto["storage_durante"] == str(visto["slot"].media_path)
+        assert storage.location == original_storage

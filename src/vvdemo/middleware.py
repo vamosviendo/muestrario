@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.core.signals import setting_changed
 from django.db import connections
 
 from vvdemo.conf import get_slot_manager
@@ -40,6 +41,12 @@ class SandboxMiddleware:
             connections["default"].settings_dict["NAME"] = str(slot.db_path)
             settings.DATABASES["default"]["NAME"] = str(slot.db_path)
             settings.MEDIA_ROOT = slot.media_path
+            setting_changed.send(
+                sender=settings.__class__,
+                setting="MEDIA_ROOT",
+                value=slot.media_path,
+                enter=True,
+            )
 
             response = self.get_response(request)
 
@@ -47,6 +54,12 @@ class SandboxMiddleware:
             connections["default"].settings_dict["NAME"] = original_db
             settings.DATABASES["default"]["NAME"] = original_db_setting
             settings.MEDIA_ROOT = original_media_root
+            setting_changed.send(
+                sender=settings.__class__,
+                setting="MEDIA_ROOT",
+                value=original_media_root,
+                enter=False,
+            )
 
         response.set_cookie(
             settings.DEMO_COOKIE_NAME,
