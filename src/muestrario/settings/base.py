@@ -18,6 +18,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'vvmodel',
     'catalogo',
+    'vvdemo',
 ]
 
 MIDDLEWARE = [
@@ -102,3 +103,20 @@ MAILERS = {
 DEMO_BASE_DOMAIN = os.environ.get("DEMO_BASE_DOMAIN", "")
 DEMO_SCHEME = os.environ.get("DEMO_SCHEME", "https")
 DEMO_PORTS = {}
+
+DEMO_PROJECT = os.environ.get("DEMO_PROJECT", "")
+DEMO_SLOTS_ROOT = Path(os.environ.get("DEMO_SLOTS_ROOT", BASE_DIR / 'demo_slots'))
+DEMO_SEED_DB = Path(os.environ.get("DEMO_SEED_DB", BASE_DIR / 'demo_seed.sqlite3'))
+DEMO_SEED_MEDIA = Path(os.environ.get("DEMO_SEED_MEDIA", BASE_DIR / 'demo_seed_media'))
+DEMO_TTL_SECONDS = int(os.environ.get("DEMO_TTL_SECONDS", 1800))
+DEMO_MAX_SLOTS = int(os.environ.get("DEMO_MAX_SLOTS", 20))
+DEMO_COOKIE_NAME = os.environ.get("DEMO_COOKIE_NAME", "demo_sid")
+DEMO_COOKIE_DOMAIN = os.environ.get("DEMO_COOKIE_DOMAIN", "")
+DEMO_COOKIE_SECURE = os.environ.get("DEMO_COOKIE_SECURE", "0").lower() in ("1", "true", "yes", "on")
+DEMO_RESET_PATH = os.environ.get("DEMO_RESET_PATH", "/_demo/reset/")
+DEMO_BANNER_TEXT = os.environ.get(
+    "DEMO_BANNER_TEXT",
+    "Demo efímera. Los cambios se descartan al finalizar la sesión.",
+)
+DEMO_ALLOW_RESET = os.environ.get("DEMO_ALLOW_RESET", "1").lower() in ("1", "true", "yes", "on")
+DEMO_USERNAME = os.environ.get("DEMO_USERNAME", "demo")
