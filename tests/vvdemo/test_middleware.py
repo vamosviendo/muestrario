@@ -135,3 +135,33 @@ def test_sandbox_restaura_la_conexion_al_terminar(rf, demo_settings, estado_db, 
         assert visto["db_durante"] == str(visto["slot"].db_path)
         assert connections["default"].settings_dict["NAME"] == original_db
         assert settings.DATABASES["default"]["NAME"] == original_db_setting
+
+
+def test_sandbox_cambia_media_root_durante_la_vista(rf, demo_settings, estado_db, estado_media):
+    visto = {}
+
+    def get_response(request):
+        visto["slot"] = request.demo_slot
+        visto["media"] = settings.MEDIA_ROOT
+        return HttpResponse("ok")
+
+    with override_settings(**demo_settings):
+        SandboxMiddleware(get_response)(rf.get("/"))
+
+    assert visto["media"] == visto["slot"].media_path
+
+
+def test_sandbox_restaura_media_root_al_terminar(rf, demo_settings, estado_db, estado_media):
+    original_media = settings.MEDIA_ROOT
+    visto = {}
+
+    def get_response(request):
+        visto["slot"] = request.demo_slot
+        visto["media_durante"] = settings.MEDIA_ROOT
+        return HttpResponse("ok")
+
+    with override_settings(**demo_settings):
+        SandboxMiddleware(get_response)(rf.get("/"))
+
+        assert visto["media_durante"] == visto["slot"].media_path
+        assert settings.MEDIA_ROOT == original_media

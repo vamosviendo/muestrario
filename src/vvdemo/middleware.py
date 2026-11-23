@@ -34,16 +34,19 @@ class SandboxMiddleware:
 
             original_db = connections["default"].settings_dict["NAME"]
             original_db_setting = settings.DATABASES["default"]["NAME"]
+            original_media_root = settings.MEDIA_ROOT
 
             connections["default"].close()
             connections["default"].settings_dict["NAME"] = str(slot.db_path)
             settings.DATABASES["default"]["NAME"] = str(slot.db_path)
+            settings.MEDIA_ROOT = slot.media_path
 
             response = self.get_response(request)
 
             connections["default"].close()
             connections["default"].settings_dict["NAME"] = original_db
             settings.DATABASES["default"]["NAME"] = original_db_setting
+            settings.MEDIA_ROOT = original_media_root
 
         response.set_cookie(
             settings.DEMO_COOKIE_NAME,
