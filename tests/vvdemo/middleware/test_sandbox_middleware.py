@@ -291,3 +291,23 @@ def test_restaura_el_estado_si_la_vista_falla(rf, demo_settings):
 
         assert connections["default"].settings_dict["NAME"] == original_db
         assert settings.MEDIA_ROOT == original_media
+
+
+def test_cookie_tiene_atributos_de_seguridad(rf, demo_settings, estado_db, estado_media):
+    with override_settings(
+        **{
+            **demo_settings,
+            "DEMO_COOKIE_NAME": "custom_sid",
+            "DEMO_COOKIE_DOMAIN": "example.test",
+            "DEMO_COOKIE_SECURE": True,
+        }
+    ):
+        response = SandboxMiddleware(lambda req: HttpResponse("ok"))(rf.get("/"))
+
+    cookie = response.cookies["custom_sid"]
+    assert cookie["httponly"] is True
+    assert cookie["samesite"] == "Lax"
+    assert cookie["secure"] is True
+    assert cookie["domain"] == "example.test"
+    assert cookie["path"] == "/"
+    assert int(cookie["max-age"]) == 1800

@@ -91,6 +91,11 @@ class SandboxMiddleware:
             settings.DEMO_COOKIE_NAME,
             sid,
             max_age=settings.DEMO_TTL_SECONDS,
+            httponly=True,
+            samesite="Lax",
+            secure=bool(getattr(settings, "DEMO_COOKIE_SECURE", False)),
+            domain=getattr(settings, "DEMO_COOKIE_DOMAIN", "") or None,
+            path="/",
         )
 
         return response
