@@ -324,3 +324,13 @@ def test_reset_elimina_cookies_con_el_dominio_configurado(rf, demo_settings):
         assert cookie["domain"] == "example.test"
         assert cookie["path"] == "/"
         assert int(cookie["max-age"]) == 0
+
+
+def test_no_publica_cookie_si_no_hay_slots(rf, demo_settings):
+    sid = "a" * 32
+    with override_settings(**{**demo_settings, "DEMO_MAX_SLOTS": 1}):
+        with get_slot_manager().acquire(sid):
+            response = SandboxMiddleware(lambda req: HttpResponse("ok"))(rf.get("/"))
+
+    assert response.status_code == 503
+    assert settings.DEMO_COOKIE_NAME not in response.cookies

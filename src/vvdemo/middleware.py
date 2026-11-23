@@ -86,7 +86,7 @@ class SandboxMiddleware:
                     )
 
         except SlotNoDisponible:
-            response = HttpResponse(
+            return HttpResponse(
                 "No hay demos disponibles en este momento. Intente más tarde.",
                 status=503,
                 content_type="text/plain",
