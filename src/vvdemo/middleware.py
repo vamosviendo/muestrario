@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.signals import setting_changed
 from django.db import connections
 from django.http import HttpResponse, HttpResponseRedirect
-from django.http.response import HttpResponseForbidden
+from django.http.response import HttpResponseForbidden, HttpResponseNotAllowed
 
 from vvdemo.conf import get_slot_manager
 from vvdemo.slots import SID_RE, SidInvalido, SlotNoDisponible, validar_sid
@@ -160,6 +160,20 @@ class AdminBlockMiddleware:
         return self.get_response(request)
 
 
+class ReadOnlyMiddleware:
+    metodos_permitidos = ("GET", "HEAD", "OPTIONS")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+
+        if request.method not in self.metodos_permitidos:
+            return HttpResponseNotAllowed(self.metodos_permitidos)
+
+        return self.get_response(request)
+
+
 class BannerMiddleware:
     pass
 
@@ -169,8 +183,4 @@ class DemoAutoLoginMiddleware:
 
 
 class MediaMiddleware:
-    pass
-
-
-class ReadOnlyMiddleware:
     pass
