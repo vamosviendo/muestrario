@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.signals import setting_changed
 from django.db import connections
 from django.http import HttpResponse, HttpResponseRedirect
+from django.http.response import HttpResponseForbidden
 
 from vvdemo.conf import get_slot_manager
 from vvdemo.slots import SID_RE, SidInvalido, SlotNoDisponible, validar_sid
@@ -145,7 +146,18 @@ class SandboxMiddleware:
 
 
 class AdminBlockMiddleware:
-    pass
+    rutas_bloqueadas = ("/admin", "/django-admin")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        for ruta in self.rutas_bloqueadas:
+            if request.path.startswith(ruta):
+                return HttpResponseForbidden(
+                    "El panel de administración no está disponible en la demo."
+                )
+        return self.get_response(request)
 
 
 class BannerMiddleware:
