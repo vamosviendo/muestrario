@@ -2,6 +2,7 @@ import uuid
 from contextlib import contextmanager
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.signals import setting_changed
 from django.db import connections
 from django.http import HttpResponse, HttpResponseRedirect
@@ -174,11 +175,22 @@ class ReadOnlyMiddleware:
         return self.get_response(request)
 
 
-class BannerMiddleware:
-    pass
-
-
 class DemoAutoLoginMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not request.user.is_authenticated:
+            usuario = get_user_model().objects.filter(
+                username=settings.DEMO_USERNAME
+            ).first()
+            usuario.backend = "django.contrib.auth.backends.ModelBackend"
+            request.user = usuario
+
+        return self.get_response(request)
+
+
+class BannerMiddleware:
     pass
 
 
