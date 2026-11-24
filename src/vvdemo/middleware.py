@@ -184,8 +184,10 @@ class DemoAutoLoginMiddleware:
             usuario = get_user_model().objects.filter(
                 username=settings.DEMO_USERNAME
             ).first()
-            usuario.backend = "django.contrib.auth.backends.ModelBackend"
-            request.user = usuario
+
+            if usuario is not None:
+                usuario.backend = "django.contrib.auth.backends.ModelBackend"
+                request.user = usuario
 
         return self.get_response(request)
 

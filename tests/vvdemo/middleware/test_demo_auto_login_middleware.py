@@ -17,3 +17,20 @@ def test_asigna_y_autentica_el_usuario_demo(rf):
     assert response.content == b"demo"
     assert request.user.is_authenticated
     assert request.user.backend == "django.contrib.auth.backends.ModelBackend"
+
+
+@pytest.mark.django_db
+def test_sin_usuario_demo_no_falla_y_deja_anonymous(rf):
+    request = rf.get("/")
+    request.user = AnonymousUser()
+
+    response = DemoAutoLoginMiddleware(
+        lambda req: HttpResponse(req.user.username)
+    )(request)
+
+    assert response.content == b""
+    assert not request.user.is_authenticated
+
+
+# Tomar tests restantes de scratch_2.md
+
