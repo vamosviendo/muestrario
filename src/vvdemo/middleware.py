@@ -6,7 +6,11 @@ from django.contrib.auth import get_user_model
 from django.core.signals import setting_changed
 from django.db import connections
 from django.http import HttpResponse, HttpResponseRedirect
-from django.http.response import HttpResponseForbidden, HttpResponseNotAllowed
+from django.http.response import (
+    HttpResponseForbidden,
+    HttpResponseNotAllowed,
+    HttpResponseNotFound,
+)
 from django.views.static import serve
 
 from vvdemo.conf import get_slot_manager
@@ -200,11 +204,11 @@ class MediaMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        # if not request.path.startswith(settings.MEDIA_URL):
-        #     return self.get_response(request)
 
         ruta = request.path[len(settings.MEDIA_URL):]
-        slot = request.demo_slot
+        slot = getattr(request, "demo_slot", None)
+        if slot is None:
+            return HttpResponseNotFound()
         return serve(request, ruta, document_root=slot.media_path)
 
 

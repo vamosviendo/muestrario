@@ -15,3 +15,8 @@ def test_media_sirve_archivos_del_slot(rf, seed_root):
         assert b"".join(response.streaming_content) == b"imagen"
     finally:
         response.close()
+
+
+def test_media_devuelve_404_sin_slot(rf):
+    response = MediaMiddleware(lambda req: HttpResponse("no"))(rf.get("/media/foto.txt"))
+    assert response.status_code == 404
