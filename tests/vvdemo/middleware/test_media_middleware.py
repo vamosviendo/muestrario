@@ -20,3 +20,11 @@ def test_media_sirve_archivos_del_slot(rf, seed_root):
 def test_media_devuelve_404_sin_slot(rf):
     response = MediaMiddleware(lambda req: HttpResponse("no"))(rf.get("/media/foto.txt"))
     assert response.status_code == 404
+
+
+def test_media_bloquea_path_fuera_del_directorio_permitido_del_slot(rf, seed_root):
+    request = rf.get("/media/../secreto.txt")
+    request.demo_slot = SimpleNamespace(media_path=seed_root / "media")
+
+    response = MediaMiddleware(lambda req: HttpResponse("no"))(request)
+    assert response.status_code == 404

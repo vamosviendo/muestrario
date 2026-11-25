@@ -3,6 +3,7 @@ from contextlib import contextmanager
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.exceptions import SuspiciousFileOperation
 from django.core.signals import setting_changed
 from django.db import connections
 from django.http import HttpResponse, HttpResponseRedirect
@@ -209,7 +210,13 @@ class MediaMiddleware:
         slot = getattr(request, "demo_slot", None)
         if slot is None:
             return HttpResponseNotFound()
-        return serve(request, ruta, document_root=slot.media_path)
+
+        try:
+            response = serve(request, ruta, document_root=slot.media_path)
+        except SuspiciousFileOperation:
+            response = HttpResponseNotFound()
+
+        return response
 
 
 class BannerMiddleware:
