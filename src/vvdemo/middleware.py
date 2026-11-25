@@ -8,6 +8,7 @@ from django.core.signals import setting_changed
 from django.db import connections
 from django.http import HttpResponse, HttpResponseRedirect
 from django.http.response import (
+    Http404,
     HttpResponseForbidden,
     HttpResponseNotAllowed,
     HttpResponseNotFound,
@@ -205,22 +206,24 @@ class MediaMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        media_url = settings.MEDIA_URL
+
+        if not request.path.startswith(media_url):
+            return self.get_response(request)
 
         if request.method not in ("GET", "HEAD"):
             return HttpResponseNotAllowed(("GET", "HEAD"))
 
-        ruta = request.path[len(settings.MEDIA_URL):]
+        ruta = request.path[len(media_url):]
         slot = getattr(request, "demo_slot", None)
 
         if slot is None:
             return HttpResponseNotFound()
 
         try:
-            response = serve(request, ruta, document_root=slot.media_path)
-        except SuspiciousFileOperation:
-            response = HttpResponseNotFound()
-
-        return response
+            return serve(request, ruta, document_root=slot.media_path)
+        except (Http404, SuspiciousFileOperation):
+            return HttpResponseNotFound()
 
 
 class BannerMiddleware:
