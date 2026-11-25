@@ -180,6 +180,9 @@ class DemoAutoLoginMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path == getattr(settings, "DEMO_RESET_PATH", "/__demo/reset/"):
+            return self.get_response(request)
+
         if not request.user.is_authenticated:
             usuario = get_user_model().objects.filter(
                 username=settings.DEMO_USERNAME
