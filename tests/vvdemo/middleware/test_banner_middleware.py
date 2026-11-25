@@ -34,10 +34,19 @@ def test_ignora_respuestas_no_html(rf, demo_settings):
         assert response.content == b"Hola"
 
 
-def test_banner_ignora_respuestas_streaming(rf, demo_settings):
+def test_ignora_respuestas_streaming(rf, demo_settings):
     with override_settings(**demo_settings):
         response = BannerMiddleware(
             lambda req: StreamingHttpResponse(iter([b"<html><body>Hola</body></html>"]), content_type="text/html"),
         )(rf.get("/"))
 
         assert b"id_demo_banner" not in b"".join(response.streaming_content)
+
+
+def test_no_inyecta_banner_en_el_reset(rf, demo_settings):
+    with override_settings(**demo_settings):
+        response = BannerMiddleware(
+            lambda req: HttpResponse("<html><body>Hola</body></html>", content_type="text/html"),
+        )(rf.get("/__demo/reset/"))
+
+        assert b"id_demo_banner" not in response.content

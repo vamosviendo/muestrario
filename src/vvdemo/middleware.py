@@ -236,7 +236,10 @@ class BannerMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
 
-        if getattr(response, "streaming", False):
+        es_reset_path = request.path == getattr(settings, "DEMO_RESET_PATH", "/__demo/reset/")
+        es_streaming = getattr(response, "streaming", False)
+
+        if es_reset_path or es_streaming:
             return response
 
         banner = render_to_string(
