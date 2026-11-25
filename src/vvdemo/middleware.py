@@ -13,6 +13,7 @@ from django.http.response import (
     HttpResponseNotAllowed,
     HttpResponseNotFound,
 )
+from django.template.loader import render_to_string
 from django.views.static import serve
 
 from vvdemo.conf import get_slot_manager
@@ -229,4 +230,25 @@ class MediaMiddleware:
 
 
 class BannerMiddleware:
-    pass
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+
+        banner = render_to_string(
+            "vvdemo/banner.html",
+            {
+                "banner_text": getattr(settings, "DEMO_BANNER_TEXT", "Demo efímera"),
+                "allow_reset": bool(getattr(settings, "DEMO_ALLOW_RESET", True)),
+                "reset_url": getattr(settings, "DEMO_RESET_PATH", "/__demo/reset/"),
+            },
+            request=request,
+        ).encode(response.charset or "utf-8")
+
+        response.content = response.content.replace(
+            b"</body>", banner + b"</body>", 1
+        )
+
+        return response
+
