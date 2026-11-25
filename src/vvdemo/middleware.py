@@ -7,6 +7,7 @@ from django.core.signals import setting_changed
 from django.db import connections
 from django.http import HttpResponse, HttpResponseRedirect
 from django.http.response import HttpResponseForbidden, HttpResponseNotAllowed
+from django.views.static import serve
 
 from vvdemo.conf import get_slot_manager
 from vvdemo.slots import SID_RE, SidInvalido, SlotNoDisponible, validar_sid
@@ -194,9 +195,18 @@ class DemoAutoLoginMiddleware:
         return self.get_response(request)
 
 
-class BannerMiddleware:
-    pass
-
-
 class MediaMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        # if not request.path.startswith(settings.MEDIA_URL):
+        #     return self.get_response(request)
+
+        ruta = request.path[len(settings.MEDIA_URL):]
+        slot = request.demo_slot
+        return serve(request, ruta, document_root=slot.media_path)
+
+
+class BannerMiddleware:
     pass
