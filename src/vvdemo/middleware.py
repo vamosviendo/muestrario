@@ -183,10 +183,9 @@ class DemoAutoLoginMiddleware:
         if request.path == getattr(settings, "DEMO_RESET_PATH", "/__demo/reset/"):
             return self.get_response(request)
 
-        if not request.user.is_authenticated:
-            usuario = get_user_model().objects.filter(
-                username=settings.DEMO_USERNAME
-            ).first()
+        if not getattr(request.user, "is_authenticated", False):
+            username = getattr(settings, "DEMO_USERNAME", "demo")
+            usuario = get_user_model().objects.filter(username=username).first()
 
             if usuario is not None:
                 usuario.backend = "django.contrib.auth.backends.ModelBackend"

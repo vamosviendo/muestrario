@@ -76,3 +76,18 @@ def test_con_path_reset_no_autentica(rf):
     assert response.content == b""
     assert not request.user.is_authenticated
 
+
+@pytest.mark.django_db
+def test_usa_el_username_configurado(rf):
+    get_user_model().objects.create_user(username="visitante")
+
+    request = rf.get("/")
+    request.user = AnonymousUser()
+
+    with override_settings(DEMO_USERNAME="visitante"):
+        response = DemoAutoLoginMiddleware(
+            lambda req: HttpResponse(req.user.username)
+        )(request)
+
+    assert response.content == b"visitante"
+    assert request.user.username == "visitante"
