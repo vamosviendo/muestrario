@@ -207,6 +207,8 @@ class MediaMiddleware:
 
     def __call__(self, request):
         media_url = settings.MEDIA_URL
+        if not media_url.endswith("/"):
+            media_url = f"{media_url}/"
 
         if not request.path.startswith(media_url):
             return self.get_response(request)
@@ -214,12 +216,12 @@ class MediaMiddleware:
         if request.method not in ("GET", "HEAD"):
             return HttpResponseNotAllowed(("GET", "HEAD"))
 
-        ruta = request.path[len(media_url):]
         slot = getattr(request, "demo_slot", None)
 
         if slot is None:
             return HttpResponseNotFound()
 
+        ruta = request.path[len(media_url):]
         try:
             return serve(request, ruta, document_root=slot.media_path)
         except (Http404, SuspiciousFileOperation):
