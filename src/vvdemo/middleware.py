@@ -206,8 +206,12 @@ class MediaMiddleware:
 
     def __call__(self, request):
 
+        if request.method not in ("GET", "HEAD"):
+            return HttpResponseNotAllowed(("GET", "HEAD"))
+
         ruta = request.path[len(settings.MEDIA_URL):]
         slot = getattr(request, "demo_slot", None)
+
         if slot is None:
             return HttpResponseNotFound()
 
