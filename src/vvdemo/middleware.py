@@ -245,6 +245,9 @@ class BannerMiddleware:
             if condition:
                 return response
 
+        if b"id_demo_banner" in response.content:
+            return response
+
         banner = render_to_string(
             "vvdemo/banner.html",
             {
