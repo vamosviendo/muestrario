@@ -162,7 +162,7 @@ class AdminBlockMiddleware:
 
     def __call__(self, request):
         for ruta in self.rutas_bloqueadas:
-            if request.path.startswith(ruta):
+            if request.path == ruta or request.path.startswith(f"{ruta}/"):
                 return HttpResponseForbidden(
                     "El panel de administración no está disponible en la demo."
                 )
