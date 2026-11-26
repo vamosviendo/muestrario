@@ -91,3 +91,16 @@ def test_usa_el_username_configurado(rf):
 
     assert response.content == b"visitante"
     assert request.user.username == "visitante"
+
+
+@pytest.mark.django_db
+def test_auto_login_se_omite_en_reset(rf):
+    get_user_model().objects.create_user(username="demo", password="demo")
+
+    request = rf.get("/__demo/reset/")
+    request.user = AnonymousUser()
+    response = DemoAutoLoginMiddleware(
+        lambda req: HttpResponse(str(req.user.is_authenticated)),
+    )(request)
+
+    assert response.content == b"False"

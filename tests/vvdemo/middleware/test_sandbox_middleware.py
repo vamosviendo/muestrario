@@ -316,3 +316,33 @@ def test_no_publica_cookie_si_no_hay_slots(rf, demo_settings):
 
     assert response.status_code == 503
     assert settings.DEMO_COOKIE_NAME not in response.cookies
+
+
+def test_no_resetea_con_post(rf, demo_settings):
+    with override_settings(**demo_settings):
+        request = rf.post("/__demo/reset/")
+        response = SandboxMiddleware(lambda req: HttpResponse(req.demo_sid))(request)
+
+    assert response.status_code == 200
+    assert response.content.decode() == request.demo_sid
+
+
+def test_emite_setting_changed_para_media_root(rf, demo_settings):
+    eventos = []
+
+    def receptor(sender, setting, value, enter, **kwargs):
+        eventos.append((setting, value, enter))
+
+    setting_changed.connect(receptor)
+    try:
+        with override_settings(**demo_settings):
+            original_media = settings.MEDIA_ROOT
+            SandboxMiddleware(lambda req: HttpResponse("ok"))(rf.get("/"))
+    finally:
+        setting_changed.disconnect(receptor)
+
+    eventos_media = [evento for evento in eventos if evento[0] == "MEDIA_ROOT"]
+    assert len(eventos_media) == 2
+    assert eventos_media[0][2] is True
+    assert eventos_media[1][2] is False
+    assert eventos_media[1][1] == original_media
