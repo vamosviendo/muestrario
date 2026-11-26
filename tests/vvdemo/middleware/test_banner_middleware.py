@@ -1,4 +1,4 @@
-from django.http import HttpResponse, StreamingHttpResponse
+from django.http import HttpResponse, HttpResponseBase, StreamingHttpResponse
 from django.test import override_settings
 
 from vvdemo.middleware import BannerMiddleware
@@ -130,5 +130,15 @@ def test_actualiza_content_length(rf, demo_settings):
         )(rf.get("/"))
 
     assert int(response["Content-Length"]) == len(response.content)
+
+
+def test_ignora_respuestas_sin_content(rf, demo_settings):
+    response = HttpResponseBase(content_type="text/html")
+
+    with override_settings(**demo_settings):
+        resultado = BannerMiddleware(lambda req: response)(rf.get("/"))
+
+    assert resultado is response
+    assert not hasattr(resultado, "content")
 
 # TODO: Test en test_admin_block_middleware

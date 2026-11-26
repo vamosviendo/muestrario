@@ -252,7 +252,8 @@ class BannerMiddleware:
             if condition:
                 return response
 
-        if b"id_demo_banner" in response.content:   # ya existe banner
+        if not hasattr(response, "content") or \
+                b"id_demo_banner" in response.content:   # ya existe banner
             return response
 
         banner = render_to_string(
