@@ -238,8 +238,9 @@ class BannerMiddleware:
 
         es_reset_path = request.path == getattr(settings, "DEMO_RESET_PATH", "/__demo/reset/")
         es_streaming = getattr(response, "streaming", False)
+        no_ok = response.status_code != 200
 
-        if es_reset_path or es_streaming:
+        if es_reset_path or es_streaming or no_ok:
             return response
 
         banner = render_to_string(
