@@ -112,5 +112,15 @@ def test_banner_no_duplica_si_ya_existe(rf, demo_settings):
 
     assert response.content.count(b'id="id_demo_banner"') == 1
 
+
+def test_agrega_banner_al_final_si_no_hay_body(rf, demo_settings):
+    with override_settings(**demo_settings):
+        response = BannerMiddleware(
+            lambda req: HttpResponse("<div>Hola</div>", content_type="text/html"),
+        )(rf.get("/"))
+
+    assert response.content.startswith(b"<div>Hola</div>")
+    assert response.content.index(b"id_demo_banner") > len(b"<div>Hola</div>")
+
 # TODO: Restantes tests en test_middleware
 #       Test en test_admin_block_middleware

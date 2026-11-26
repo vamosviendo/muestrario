@@ -240,12 +240,19 @@ class BannerMiddleware:
         es_streaming = getattr(response, "streaming", False)
         es_codificado = response.has_header("Content-Encoding")
         no_ok = response.status_code != 200
+        no_html = not response.get("Content-Type", "").startswith("text/html")
 
-        for condition in (es_reset_path, es_streaming, es_codificado, no_ok):
+        for condition in (
+                es_reset_path,
+                es_streaming,
+                es_codificado,
+                no_ok,
+                no_html
+        ):
             if condition:
                 return response
 
-        if b"id_demo_banner" in response.content:
+        if b"id_demo_banner" in response.content:   # ya existe banner
             return response
 
         banner = render_to_string(
@@ -258,8 +265,13 @@ class BannerMiddleware:
             request=request,
         ).encode(response.charset or "utf-8")
 
-        response.content = response.content.replace(
-            b"</body>", banner + b"</body>", 1
-        )
+        if b"</body>" in response.content:
+            contenido = response.content.replace(
+                b"</body>", banner + b"</body>", 1
+            )
+        else:
+            contenido = response.content + banner
+
+        response.content = contenido
 
         return response
