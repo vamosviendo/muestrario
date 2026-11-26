@@ -273,5 +273,6 @@ class BannerMiddleware:
             contenido = response.content + banner
 
         response.content = contenido
+        response["Content-Length"] = str(len(contenido))
 
         return response
