@@ -50,3 +50,41 @@ def test_no_inyecta_banner_en_el_reset(rf, demo_settings):
         )(rf.get("/__demo/reset/"))
 
         assert b"id_demo_banner" not in response.content
+
+
+def test_escapa_el_texto_del_banner(rf, demo_settings):
+    with override_settings(**{**demo_settings, "DEMO_BANNER_TEXT": "<script>alert(1)</script>"}):
+        response = BannerMiddleware(
+            lambda req: HttpResponse("<html><body>Hola</body></html>", content_type="text/html"),
+        )(rf.get("/"))
+
+    assert b"<script>" not in response.content
+    assert b"&lt;script&gt;" in response.content
+
+
+def test_usa_el_texto_configurado(rf, demo_settings):
+    with override_settings(**{**demo_settings, "DEMO_BANNER_TEXT": "Texto configurado"}):
+        response = BannerMiddleware(
+            lambda req: HttpResponse("<html><body>Hola</body></html>", content_type="text/html"),
+        )(rf.get("/"))
+
+    assert b"Texto configurado" in response.content
+
+
+def test_si_reset_url_esta_vacio_muestra_banner_sin_link(rf, demo_settings):
+    with override_settings(**{**demo_settings, "DEMO_RESET_PATH": ""}):
+        response = BannerMiddleware(
+            lambda req: HttpResponse("<html><body>Hola</body></html>", content_type="text/html"),
+        )(rf.get("/"))
+
+    assert b"id_demo_banner" in response.content
+    assert b"Reiniciar demo" not in response.content
+
+
+def test_ignora_respuestas_no_200(rf, demo_settings):
+    with override_settings(**demo_settings):
+        response = BannerMiddleware(
+            lambda req: HttpResponse("<html><body>Hola</body></html>", status=500, content_type="text/html"),
+        )(rf.get("/"))
+
+    assert b"id_demo_banner" not in response.content
