@@ -238,10 +238,12 @@ class BannerMiddleware:
 
         es_reset_path = request.path == getattr(settings, "DEMO_RESET_PATH", "/__demo/reset/")
         es_streaming = getattr(response, "streaming", False)
+        es_codificado = response.has_header("Content-Encoding")
         no_ok = response.status_code != 200
 
-        if es_reset_path or es_streaming or no_ok:
-            return response
+        for condition in (es_reset_path, es_streaming, es_codificado, no_ok):
+            if condition:
+                return response
 
         banner = render_to_string(
             "vvdemo/banner.html",

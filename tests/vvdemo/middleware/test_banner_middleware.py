@@ -88,3 +88,15 @@ def test_ignora_respuestas_no_200(rf, demo_settings):
         )(rf.get("/"))
 
     assert b"id_demo_banner" not in response.content
+
+
+def test_ignora_respuestas_con_content_encoding(rf, demo_settings):
+    def get_response(request):
+        response = HttpResponse("<html><body>Hola</body></html>", content_type="text/html")
+        response["Content-Encoding"] = "gzip"
+        return response
+
+    with override_settings(**demo_settings):
+        response = BannerMiddleware(get_response)(rf.get("/"))
+
+    assert b"id_demo_banner" not in response.content
