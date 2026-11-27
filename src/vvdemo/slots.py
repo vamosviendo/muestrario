@@ -115,7 +115,7 @@ class SlotManager:
             Slot: el slot existente o recién creado, con ``last_seen`` igual al
             momento de la adquisición.
         """
-        _validar_sid(sid)
+        validar_sid(sid)
 
         self._preparar_dirs()
 
@@ -142,7 +142,7 @@ class SlotManager:
             Raises:
                 SidInvalido: si ``sid`` no es válido.
         """
-        _validar_sid(sid)
+        validar_sid(sid)
         self._preparar_dirs()
         with self._lock(sid):
             self._eliminar_slot(self.root / sid)
@@ -326,7 +326,7 @@ class SlotManager:
         if slot_path.exists():
             shutil.rmtree(slot_path, ignore_errors=True)
 
-def _validar_sid(sid):
+def validar_sid(sid):
     if not isinstance(sid, str) or not SID_RE.fullmatch(sid):
         raise SidInvalido(f"SID inválido: {sid!r}")
     return sid
