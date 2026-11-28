@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_elimina_slots_sin_meta(manager, slots_root):
     """ ``cleanup`` elimina un directorio de slot sin ``meta.json`` legible.
         Devuelve el SID eliminado y borra el directorio completo.
@@ -75,3 +78,46 @@ def test_elimina_slots_libres_y_respeta_ocupados(crear_manager, slots_root, relo
         assert manager.cleanup() == ["b" * 32]
         assert (slots_root / ("a" * 32)).exists()
         assert not (slots_root / ("b" * 32)).exists()
+
+
+@pytest.mark.parametrize(
+    "contenido",
+    [
+        "{no es json",
+        '["no", "es", "un", "objeto"]',
+        '{"created_at": 1000.0}',
+        '{"created_at": "no-numero", "last_seen": 1000.0}',
+    ],
+)
+def test_elimina_slots_con_meta_invalido(manager, slots_root, contenido):
+    sid = "c" * 32
+    slot_path = slots_root / sid
+    slot_path.mkdir(parents=True)
+    (slot_path / "meta.json").write_text(contenido, encoding="utf-8")
+
+    assert manager.cleanup() == [sid]
+    assert not slot_path.exists()
+
+
+def test_no_expira_por_created_at(crear_manager, slots_root, reloj):
+    manager = crear_manager(ttl=100)
+    sid = "d" * 32
+    slot_path = slots_root / sid
+    slot_path.mkdir(parents=True)
+    (slot_path / "meta.json").write_text(
+        '{"created_at": 1000.0, "last_seen": 1100.0}',
+        encoding="utf-8",
+    )
+
+    reloj["valor"] = 1120.0
+    assert manager.cleanup() == []
+    assert slot_path.exists()
+
+
+def test_ignora_directorios_con_nombre_invalido(manager, slots_root):
+    slots_root.mkdir(parents=True)
+    invalido = slots_root / ("A" * 32)
+    invalido.mkdir()
+
+    assert manager.cleanup() == []
+    assert invalido.exists()
