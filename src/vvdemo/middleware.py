@@ -3,10 +3,17 @@ from contextlib import contextmanager
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.exceptions import SuspiciousFileOperation
 from django.core.signals import setting_changed
 from django.db import connections
 from django.http import HttpResponse, HttpResponseRedirect
-from django.http.response import HttpResponseForbidden, HttpResponseNotAllowed
+from django.http.response import (
+    Http404,
+    HttpResponseForbidden,
+    HttpResponseNotAllowed,
+    HttpResponseNotFound,
+)
+from django.views.static import serve
 
 from vvdemo.conf import get_slot_manager
 from vvdemo.slots import SID_RE, SidInvalido, SlotNoDisponible, validar_sid
@@ -194,9 +201,32 @@ class DemoAutoLoginMiddleware:
         return self.get_response(request)
 
 
-class BannerMiddleware:
-    pass
-
-
 class MediaMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        media_url = settings.MEDIA_URL
+        if not media_url.endswith("/"):
+            media_url = f"{media_url}/"
+
+        if not request.path.startswith(media_url):
+            return self.get_response(request)
+
+        if request.method not in ("GET", "HEAD"):
+            return HttpResponseNotAllowed(("GET", "HEAD"))
+
+        slot = getattr(request, "demo_slot", None)
+
+        if slot is None:
+            return HttpResponseNotFound()
+
+        ruta = request.path[len(media_url):]
+        try:
+            return serve(request, ruta, document_root=slot.media_path)
+        except (Http404, SuspiciousFileOperation):
+            return HttpResponseNotFound()
+
+
+class BannerMiddleware:
     pass
