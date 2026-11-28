@@ -7,7 +7,8 @@ from django.test import override_settings
 from vvdemo.middleware import MediaMiddleware
 
 
-def testsirve_archivos_del_slot(rf, seed_root):
+@pytest.mark.django_db
+def test_sirve_archivos_del_slot(rf, seed_root):
     request = rf.get("/media/foto.txt")
     request.demo_slot = SimpleNamespace(media_path=seed_root / "media")
 
@@ -83,6 +84,7 @@ def test_archivo_inexistente_devuelve_404(rf, seed_root):
     assert response.status_code == 404
 
 
+@pytest.mark.django_db
 def test_url_sin_barra_final_sirve_archivos(rf, seed_root):
     request = rf.get("/media/foto.txt")
     request.demo_slot = SimpleNamespace(media_path=seed_root / "media")

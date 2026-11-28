@@ -17,3 +17,9 @@ def test_bloquea_rutas_prohibidas(rf, path):
 def test_permite_otras_rutas(rf):
     response = AdminBlockMiddleware(lambda req: HttpResponse("ok"))(rf.get("/"))
     assert response.status_code == 200
+
+
+def test_permite_otras_rutas_que_incluyan_prefijo(rf):
+    response = AdminBlockMiddleware(lambda req: HttpResponse("ok"))(rf.get("/administracion"))
+
+    assert response.status_code == 200

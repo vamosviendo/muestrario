@@ -155,6 +155,12 @@ class SandboxMiddleware:
 
 
 class AdminBlockMiddleware:
+    """Devuelve 403 para el panel de administración de Django.
+
+    Bloquea exactamente ``/admin`` y ``/django-admin`` y cualquier subruta
+    (``/admin/...``), sin afectar prefijos parciales como ``/administracion``.
+    El resto de las peticiones pasa al siguiente middleware o a la vista.
+    """
     rutas_bloqueadas = ("/admin", "/django-admin")
 
     def __init__(self, get_response):
@@ -162,7 +168,7 @@ class AdminBlockMiddleware:
 
     def __call__(self, request):
         for ruta in self.rutas_bloqueadas:
-            if request.path.startswith(ruta):
+            if request.path == ruta or request.path.startswith(f"{ruta}/"):
                 return HttpResponseForbidden(
                     "El panel de administración no está disponible en la demo."
                 )
@@ -170,6 +176,12 @@ class AdminBlockMiddleware:
 
 
 class ReadOnlyMiddleware:
+    """Restringe el sitio de demostración a métodos de sólo lectura.
+
+    Permite ``GET``, ``HEAD`` y ``OPTIONS``; para cualquier otro método
+    responde 405 incluyendo la cabecera ``Allow``. Se usa en demos que no
+    deben mutar datos; no reemplaza la autenticación ni la autorización.
+    """
     metodos_permitidos = ("GET", "HEAD", "OPTIONS")
 
     def __init__(self, get_response):
@@ -184,6 +196,16 @@ class ReadOnlyMiddleware:
 
 
 class DemoAutoLoginMiddleware:
+    """Autentica como usuario de demostración a los visitantes anónimos.
+
+    Si ``request.user`` no está autenticado, busca ``DEMO_USERNAME`` (por
+    defecto ``demo``) y, si existe, lo asigna a ``request.user`` con
+    ``ModelBackend``. No crea usuarios ni reemplaza a un usuario ya
+    autenticado; si el usuario configurado no existe, deja ``AnonymousUser``.
+
+    Se omite en ``DEMO_RESET_PATH`` para no interferir con el cierre de
+    sesión. Pensado para proyectos que exigen login.
+    """
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -203,6 +225,17 @@ class DemoAutoLoginMiddleware:
 
 
 class MediaMiddleware:
+    """Sirve los archivos media del slot del visitante.
+
+    Para rutas bajo ``MEDIA_URL`` (normalizada con barra final) responde con
+    ``django.views.static.serve`` usando ``request.demo_slot.media_path`` como
+    raíz, sólo para ``GET`` y ``HEAD``. Devuelve 404 si no hay slot, si el
+    archivo no existe o si la ruta intenta salir del media, y 405 para otros
+    métodos. Las rutas ajenas a ``MEDIA_URL`` pasan al siguiente middleware.
+
+    Depende de que ``SandboxMiddleware`` haya asignado ``request.demo_slot``
+    antes en la cadena.
+    """
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -230,11 +263,42 @@ class MediaMiddleware:
 
 
 class BannerMiddleware:
+    """Inyecta el banner de demo en las respuestas HTML.
+
+    Antes de ``</body>`` (o al final si no hay body) inserta la plantilla
+    ``vvdemo/banner.html`` con ``DEMO_BANNER_TEXT`` y, si ``DEMO_ALLOW_RESET``
+    está activo, el enlace a ``DEMO_RESET_PATH``. Sólo actúa sobre respuestas
+    200, no *streaming*, ``text/html``, sin ``Content-Encoding`` y que aún no
+    contengan el banner; recalcula ``Content-Length``.
+
+    Se salta el path de reset. Por operar sobre la respuesta, debe ser el
+    último middleware de la cadena.
+    """
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         response = self.get_response(request)
+
+        es_reset_path = request.path == getattr(settings, "DEMO_RESET_PATH", "/__demo/reset/")
+        es_streaming = getattr(response, "streaming", False)
+        es_codificado = response.has_header("Content-Encoding")
+        no_ok = response.status_code != 200
+        no_html = not response.get("Content-Type", "").startswith("text/html")
+
+        for condition in (
+                es_reset_path,
+                es_streaming,
+                es_codificado,
+                no_ok,
+                no_html
+        ):
+            if condition:
+                return response
+
+        if not hasattr(response, "content") or \
+                b"id_demo_banner" in response.content:   # ya existe banner
+            return response
 
         banner = render_to_string(
             "vvdemo/banner.html",
@@ -246,8 +310,14 @@ class BannerMiddleware:
             request=request,
         ).encode(response.charset or "utf-8")
 
-        response.content = response.content.replace(
-            b"</body>", banner + b"</body>", 1
-        )
+        if b"</body>" in response.content:
+            contenido = response.content.replace(
+                b"</body>", banner + b"</body>", 1
+            )
+        else:
+            contenido = response.content + banner
+
+        response.content = contenido
+        response["Content-Length"] = str(len(contenido))
 
         return response
