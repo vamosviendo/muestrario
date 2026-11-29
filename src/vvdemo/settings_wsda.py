@@ -1,0 +1,67 @@
+import os
+from pathlib import Path
+
+DEMO_HOST = os.environ.get("DEMO_HOST", "wsda.hernandotejedor.com.ar")
+os.environ.setdefault(
+    "DJANGO_ALLOWED_HOST",
+    os.environ.get("DJANGO_ALLOWED_HOSTS", f"{DEMO_HOST},localhost,127.0.0.1"),
+)
+os.environ.setdefault(
+    "DJANGO_DB_PATH",
+    os.environ.get("DEMO_SEED_DB", "/data/demo/wsda/seed/db.sqlite3"),
+)
+
+from wlili.settings.production import *  # noqa: E402,F401,F403
+from wlili.settings.production import DATABASES, INSTALLED_APPS  # noqa: E402,F401
+
+from vvdemo.utils.settings_utils import csrf_origins, hosts_from_env, required_env  # noqa: E402
+
+DEBUG = False
+globals()["SECRET_KEY"] = required_env("DJANGO_SECRET_KEY")
+ALLOWED_HOSTS = hosts_from_env(
+    "DJANGO_ALLOWED_HOSTS",
+    os.environ.get("DJANGO_ALLOWED_HOST", f"{DEMO_HOST},localhost,127.0.0.1"),
+)
+
+DEMO_PROJECT = "wsda"
+DEMO_SEED_DB = Path(os.environ.get("DJANGO_DB_PATH", "/data/demo/wsda/seed/db.sqlite3"))
+DEMO_SEED_MEDIA = Path(os.environ.get("DJANGO_MEDIA_ROOT", "/data/demo/wsda/seed/media"))
+DEMO_TTL_SECONDS = int(os.environ.get("DEMO_TTL_SECONDS", 1800))
+DEMO_MAX_SLOTS = int(os.environ.get("DEMO_MAX_SLOTS", 20))
+DEMO_COOKIE_NAME = os.environ.get("DEMO_COOKIE_NAME", "demo_sid")
+DEMO_COOKIE_DOMAIN = os.environ.get("DEMO_COOKIE_DOMAIN", "")
+DEMO_COOKIE_SECURE = True
+DEMO_RESET_PATH = os.environ.get("DEMO_RESET_PATH", "/__demo/reset/")
+DEMO_BANNER_TEXT = os.environ.get(
+    "DEMO_BANNER_TEXT",
+    "Sitio en modo demostración. El contenido es de sólo lectura.",
+)
+DEMO_ALLOW_RESET = False
+
+DATABASES["default"]["NAME"] = str(DEMO_SEED_DB)
+MEDIA_ROOT = DEMO_SEED_MEDIA
+WAGTAILADMIN_BASE_URL = f"https://{DEMO_HOST}"
+WAGTAIL_SITE_NAME = "wsda demo"
+
+INSTALLED_APPS = [*INSTALLED_APPS, "vvdemo"]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "vvdemo.middleware.AdminBlockMiddleware",
+    "vvdemo.middleware.ReadOnlyMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "wagtail.contrib.redirects.middleware.RedirectMiddleware",
+    "vvdemo.middleware.BannerMiddleware",
+]
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
+CSRF_TRUSTED_ORIGINS = csrf_origins(ALLOWED_HOSTS)
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
