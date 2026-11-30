@@ -6,3 +6,15 @@
 	path = src/vvdriver
 	url = git@github.com:vamosviendo/vvdriver.git
 	branch = main
+[submodule "src/finper"]
+	path = src/finper
+	url = git@github.com:vamosviendo/finper.git
+	branch = main
+[submodule "src/wsda"]
+	path = src/wsda
+	url = git@github.com:vamosviendo/wsda.git
+	branch = main
+[submodule "src/fragmento"]
+	path = src/fragmento
+	url = git@github.com:vamosviendo/fragmento.git
+	branch = main
