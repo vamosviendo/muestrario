@@ -30,6 +30,7 @@ DEMO_ALLOW_RESET = True
 DATABASES["default"]["NAME"] = str(DEMO_SEED_DB)
 DATABASES["default"].setdefault("OPTIONS", {})["timeout"] = 20
 MEDIA_ROOT = DEMO_SEED_MEDIA
+MEDIA_URL = "/media/"
 
 INSTALLED_APPS = [*INSTALLED_APPS, "vvdemo"]
 

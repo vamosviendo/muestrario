@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from escritor.settings.production import *  # noqa: F401,F403
-from wlili.settings.production import DATABASES, INSTALLED_APPS  # noqa: E402,F401
+from escritor.settings.production import INSTALLED_APPS  # noqa: E402,F401
 
 from vvdemo.utils.settings_utils import csrf_origins, env_bool, hosts_from_env, required_env
 

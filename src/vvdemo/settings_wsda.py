@@ -14,7 +14,12 @@ os.environ.setdefault(
 from wlili.settings.production import *  # noqa: E402,F401,F403
 from wlili.settings.production import DATABASES, INSTALLED_APPS  # noqa: E402,F401
 
-from vvdemo.utils.settings_utils import csrf_origins, hosts_from_env, required_env  # noqa: E402
+from vvdemo.utils.settings_utils import (
+    csrf_origins,
+    env_bool,
+    hosts_from_env,
+    required_env
+)  # noqa: E402
 
 DEBUG = False
 globals()["SECRET_KEY"] = required_env("DJANGO_SECRET_KEY")
@@ -26,11 +31,12 @@ ALLOWED_HOSTS = hosts_from_env(
 DEMO_PROJECT = "wsda"
 DEMO_SEED_DB = Path(os.environ.get("DJANGO_DB_PATH", "/data/demo/wsda/seed/db.sqlite3"))
 DEMO_SEED_MEDIA = Path(os.environ.get("DJANGO_MEDIA_ROOT", "/data/demo/wsda/seed/media"))
+DEMO_SLOTS_ROOT = Path(os.environ.get("DEMO_SLOTS_ROOT", "/data/demo/slots/wsda"))
 DEMO_TTL_SECONDS = int(os.environ.get("DEMO_TTL_SECONDS", 1800))
 DEMO_MAX_SLOTS = int(os.environ.get("DEMO_MAX_SLOTS", 20))
 DEMO_COOKIE_NAME = os.environ.get("DEMO_COOKIE_NAME", "demo_sid")
 DEMO_COOKIE_DOMAIN = os.environ.get("DEMO_COOKIE_DOMAIN", "")
-DEMO_COOKIE_SECURE = True
+DEMO_COOKIE_SECURE = env_bool("DEMO_COOKIE_SECURE", True)
 DEMO_RESET_PATH = os.environ.get("DEMO_RESET_PATH", "/__demo/reset/")
 DEMO_BANNER_TEXT = os.environ.get(
     "DEMO_BANNER_TEXT",
@@ -62,6 +68,7 @@ MIDDLEWARE = [
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = True
+SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
 CSRF_TRUSTED_ORIGINS = csrf_origins(ALLOWED_HOSTS)
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+SESSION_COOKIE_SECURE = DEMO_COOKIE_SECURE
+CSRF_COOKIE_SECURE = DEMO_COOKIE_SECURE
