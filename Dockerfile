@@ -18,11 +18,11 @@ RUN pip install -r /tmp/requirements.txt
 
 COPY src /src
 
-ENV DJANGO_DB_PATH=/data/db.sqlite3 \
+ENV DJANGO_DB_PATH=/data/db/db.sqlite3 \
     DJANGO_MEDIA_ROOT=/data/media \
     DJANGO_STATIC_ROOT=/src/staticfiles
 
-RUN mkdir -p /data && chown -R muestrario:muestrario /data /src
+RUN mkdir -p /data/db /data/media && chown -R muestrario:muestrario /data /src
 
 RUN DJANGO_SECRET_KEY=build-only DJANGO_ALLOWED_HOSTS=localhost \
     python manage.py collectstatic --noinput --settings=muestrario.settings.production \
