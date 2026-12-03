@@ -1,0 +1,38 @@
+{
+    auto_https off
+    http_port 8080
+    admin off
+}
+
+(http_demo) {
+    encode gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+    }
+    reverse_proxy {args.0} {
+        header_up X-Forwarded-Proto https
+        header_up X-Forwarded-Host {host}
+        header_up X-Real-IP {remote_host}
+    }
+}
+
+muestrario.hernandotejedor.com.ar {
+    handle_path /media/* {
+        root * /srv/muestrario-media
+        file_server
+    }
+    import http_demo muestrario:8000
+}
+
+finper.hernandotejedor.com.ar {
+    import http_demo finper:8004
+}
+
+wsda.hernandotejedor.com.ar {
+    import http_demo wsda:8888
+}
+
+fragmento.hernandotejedor.com.ar {
+    import http_demo fragmento:8005
+}
