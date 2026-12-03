@@ -1,0 +1,169 @@
+name: muestrario
+
+services:
+  demo-init:
+    image: busybox:1.37
+    user: "0:0"
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        mkdir -p \
+          /data/muestrario/db \
+          /data/muestrario/media 
+          /data/demo/finper/seed/media \
+          /data/demo/wsda/seed/media \
+          /data/demo/fragmento/seed/media \
+          /data/demo/slots/finper \
+          /data/demo/slots/wsda \
+          /data/demo/slots/fragmento \
+          /caddy/data \
+          /caddy/config
+        chown -R 1234:1234 /data
+        chown -R 1000:1000 /caddy
+    volumes:
+      - ${MUESTRARIO_DATA}/muestrario:/data/muestrario
+      - ${MUESTRARIO_DATA}/demo:/data/demo
+      - ${MUESTRARIO_DATA}/caddy/data:/caddy/data
+      - ${MUESTRARIO_DATA}/caddy/config:/caddy/config
+    restart: "no"
+
+  muestrario:
+    image: muestrario:local
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: muestrario.settings.production
+      DJANGO_DB_PATH: /data/db/db.sqlite3
+      DJANGO_MEDIA_ROOT: /data/media
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ${MUESTRARIO_DATA}/muestrario/db:/data/db
+      - ${MUESTRARIO_DATA}/muestrario/media:/data/media
+    depends_on:
+      demo-init:
+        condition: service_completed_successfully
+    command:
+      -sh
+      - -c
+      - |
+        python manage.py migrate --noinput
+        python manage.py seed_catalogo
+        exec gunicorn --bind :8000 --workers 2 --timeout 60 muestrario.wsgi:application
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8000), 2); S.CLOSE()\""]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  finper:
+    image: finper:local
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: vvdemo.settings_finper
+      DJANGO_DEBUG_FALSE: "1"
+      DJANGO_ALLOWED_HOST: finper.hernandotejedor.com.ar
+      DJANGO_DB_PATH: /data/demo/finper/seed/db.sqlite3
+      DEMO_SEED_DB: /data/demo/finper/seed/db.sqlite3
+      DEMO_SEED_MEDIA: /data/demo/finper/seed/media
+      DEMO_SLOTS_ROOT: /data/demo/slots/finper
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ../src/vvdemo:/src/vvdemo:ro
+      - ${MUESTRARIO_DATA}/demo/finper:/data/demo/finper
+      - ${MUESTRARIO_DATA}/demo/slots/finper:/data/demo/slots/finper
+    depends_on:
+      demo-init:
+        condition: service_completed_successfully
+    command:
+      - sh
+      - -c
+      - |
+        python manage.py migrate --noinput
+        exec gunicorn --bind :8004 --workers 2 --timeout 60 finper.wsgi:application
+    healthcheck:
+      test: [ "CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8004), 2); S.CLOSE()\"" ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  wsda:
+    image: wsda:local
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: vvdemo.settings_wsda
+      DJANGO_ALLOWED_HOST: wsda.hernandotejedor.com.ar
+      DJANGO_DB_PATH: /data/demo/wsda/seed/db.sqlite3
+      DJANGO_MEDIA_ROOT: /data/demo/wsda/seed/media
+      DEMO_SEED_DB: /data/demo/wsda/seed/db.sqlite3
+      DEMO_SEED_MEDIA: /data/demo/wsda/seed/media
+      DEMO_SLOTS_ROOT: /data/demo/slots/wsda
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ../src/vvdemo:/src/vvdemo:ro
+      - ${MUESTRARIO_DATA}/demo/wsda:/data/demo/wsda
+      - ${MUESTRARIO_DATA}/demo/slots/wsda:/data/demo/slots/wsda
+    depends_on:
+      demo-init:
+        condition: service_completed_successfully
+    command:
+      - sh
+      - -c
+      - |
+        python manage.py migrate --noinput
+        exec gunicorn --bind :8888 -w 2 --timeout 120 --max-requests 500 --max-requests-jitter 50 wlili.wsgi:application
+    healthcheck:
+      test: [ "CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8888), 2); S.CLOSE()\"" ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  fragmento:
+    image: fragmento:local
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: vvdemo.settings_fragmento
+      DJANGO_ALLOWED_HOST: fragmento.hernandotejedor.com.ar
+      DEMO_SEED_DB: /data/demo/fragmento/seed/db.sqlite3
+      DEMO_SEED_MEDIA: /data/demo/fragmento/seed/media
+      DEMO_SLOTS_ROOT: /data/demo/slots/fragmento
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ../src/vvdemo:/src/vvdemo:ro
+      - ${MUESTRARIO_DATA}/demo/fragmento:/data/demo/fragmento
+      - ${MUESTRARIO_DATA}/demo/slots/fragmento:/data/demo/slots/fragmento
+    depends_on:
+      demo-init:
+        condition: service_completed_successfully
+    command:
+      - sh
+      - -c
+      - |
+        python manage.py migrate --noinput
+        exec gunicorn --bind :8005 --workers 2 --timeout 60 escritor.wsgi:application
+    healthcheck:
+      test: [ "CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8005), 2); S.CLOSE()\"" ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.10
+    user: "1000:1000"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${MUESTRARIO_DATA}/muestrario/media:/srv/muestrario-media:ro
+      - ${MUESTRARIO_DATA}/caddy/data:/data
+      - ${MUESTRARIO_DATA}/caddy/config:/config
+    depends_on:
+      - muestrario
+      - finper
+      - wsda
+      - fragmento
+    restart: unless-stopped
