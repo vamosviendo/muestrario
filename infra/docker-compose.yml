@@ -70,7 +70,6 @@ services:
       DEMO_SLOTS_ROOT: /data/demo/slots/finper
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
-      - ../src/vvdemo:/src/vvdemo:ro
       - ${MUESTRARIO_DATA}/demo/finper:/data/demo/finper
       - ${MUESTRARIO_DATA}/demo/slots/finper:/data/demo/slots/finper
     depends_on:
@@ -102,7 +101,6 @@ services:
       DEMO_SLOTS_ROOT: /data/demo/slots/wsda
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
-      - ../src/vvdemo:/src/vvdemo:ro
       - ${MUESTRARIO_DATA}/demo/wsda:/data/demo/wsda
       - ${MUESTRARIO_DATA}/demo/slots/wsda:/data/demo/slots/wsda
     depends_on:
@@ -132,7 +130,6 @@ services:
       DEMO_SLOTS_ROOT: /data/demo/slots/fragmento
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
-      - ../src/vvdemo:/src/vvdemo:ro
       - ${MUESTRARIO_DATA}/demo/fragmento:/data/demo/fragmento
       - ${MUESTRARIO_DATA}/demo/slots/fragmento:/data/demo/slots/fragmento
     depends_on:

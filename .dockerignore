@@ -6,7 +6,7 @@
 .venv
 notas
 tests
-.infra
+infra
 *.sqlite3
 **/*.sqlite3
 /media
