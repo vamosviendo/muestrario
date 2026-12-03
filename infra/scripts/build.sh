@@ -19,7 +19,7 @@ build_with_vvdemo() {
   docker build \
     --platform "$PLATFORM" \
     -t "$app:local" \
-    -f $dockerfile \
+    -f "$dockerfile" \
     "$tmp"
 
   rm -rf "$tmp"
