@@ -1,0 +1,396 @@
+---
+- name: Desplegar muestrario
+  hosts: muestrario
+  become: false
+
+  vars:
+    data_dir: /home/vv/muestrario-data
+    site_dir: /home/vv/sites/muestrario
+    network_name: muestrario-net
+    image_tag: local
+
+    images:
+      - muestrario
+      - finper
+      - wsda
+      - fragmento
+
+    demo_hosts:
+      - muestrario.hernandotejedor.com.ar
+      - finper.hernandotejedor.com.ar
+      - wsda.hernandotejedor.com.ar
+      - fragmento.hernandotejedor.com.ar
+
+    env_file: "{{ playbook_dir }}/../.env"
+    local_data_dir: /tmp/muestrario-deploy-data
+    local_image_dir: /tmp/muestrario-deploy-images
+    remote_image_dir: /tmp/muestrario-deploy-images
+    wsda_source_dir: "{{ lookup('env', 'HOME') }}/prog/wlili/src"
+    local_uid: "{{ lookup('pipe', 'id -u') }}"
+    local_gid: "{{ lookup('pipe', 'id -g') }}"
+
+    app_containers:
+      - name: muestrario
+        image: muestrario
+        healthcheck_port: 8000
+        command:
+          - sh
+          - -c
+          - >-
+            python manage.py migrate --noinput &&
+            python manage.py seed_catalogo &&
+            exec gunicorn --bind :8000 --workers 2 --timeout 60
+            muestrario.wsgi:application
+        env:
+          DJANGO_SETTINGS_MODULE: muestrario.settings.production
+          DJANGO_DB_PATH: /data/db/db.sqlite3
+          DJANGO_MEDIA_ROOT: /data/media
+          PYTHONDONTWRITEBYTECODE: "1"
+        volumes:
+          - "{{ data_dir }}/muestrario/db:/data/db"
+          - "{{ data_dir }}/muestrario/media:/data/media"
+
+      - name: finper
+        image: finper
+        healthcheck_port: 8004
+        command:
+          - sh
+          - -c
+          - >-
+            python manage.py migrate --noinput &&
+            exec gunicorn --bind :8004 --workers 2 --timeout 60
+            finper.wsgi:application
+        env:
+          DJANGO_SETTINGS_MODULE: vvdemo.settings_finper
+          DJANGO_DEBUG_FALSE: "1"
+          DJANGO_ALLOWED_HOST: finper.hernandotejedor.com.ar
+          DJANGO_DB_PATH: /data/demo/finper/seed/db.sqlite3
+          DEMO_SEED_DB: /data/demo/finper/seed/db.sqlite3
+          DEMO_SEED_MEDIA: /data/demo/finper/seed/media
+          DEMO_SLOTS_ROOT: /data/demo/slots/finper
+          PYTHONDONTWRITEBYTECODE: "1"
+        volumes:
+          - "{{ data_dir }}/demo/finper:/data/demo/finper"
+          - "{{ data_dir }}/demo/slots/finper:/data/demo/slots/finper"
+
+      - name: wsda
+        image: wsda
+        healthcheck_port: 8888
+        command:
+          - sh
+          - -c
+          - >-
+            python manage.py migrate --noinput &&
+            exec gunicorn --bind :8888 -w 2 --timeout 120
+            --max-requests 500 --max-requests-jitter 50
+            wlili.wsgi:application
+        env:
+          DJANGO_SETTINGS_MODULE: vvdemo.settings_wsda
+          DJANGO_ALLOWED_HOST: wsda.hernandotejedor.com.ar
+          DJANGO_DB_PATH: /data/demo/wsda/seed/db.sqlite3
+          DJANGO_MEDIA_ROOT: /data/demo/wsda/seed/media
+          DEMO_SEED_DB: /data/demo/wsda/seed/db.sqlite3
+          DEMO_SEED_MEDIA: /data/demo/wsda/seed/media
+          DEMO_SLOTS_ROOT: /data/demo/slots/wsda
+          PYTHONDONTWRITEBYTECODE: "1"
+        volumes:
+          - "{{ data_dir }}/demo/wsda:/data/demo/wsda"
+          - "{{ data_dir }}/demo/slots/wsda:/data/demo/slots/wsda"
+
+      - name: fragmento
+        image: fragmento
+        healthcheck_port: 8005
+        command:
+          - sh
+          - -c
+          - >-
+            python manage.py migrate --noinput &&
+            exec gunicorn --bind :8005 --workers 2 --timeout 60
+            escritor.wsgi:application
+        env:
+          DJANGO_SETTINGS_MODULE: vvdemo.settings_fragmento
+          DJANGO_ALLOWED_HOST: fragmento.hernandotejedor.com.ar
+          DEMO_SEED_DB: /data/demo/fragmento/seed/db.sqlite3
+          DEMO_SEED_MEDIA: /data/demo/fragmento/seed/media
+          DEMO_SLOTS_ROOT: /data/demo/slots/fragmento
+          PYTHONDONTWRITEBYTECODE: "1"
+        volumes:
+          - "{{ data_dir }}/demo/fragmento:/data/demo/fragmento"
+          - "{{ data_dir }}/demo/slots/fragmento:/data/demo/slots/fragmento"
+
+  tasks:
+    - name: Verificar .env local
+      ansible.builtin.stat:
+        path: "{{ env_file }}"
+      delegate_to: 127.0.0.1
+      register: env_file_stat
+
+    - name: Fallar si falta .env
+      ansible.builtin.assert:
+        that: env_file_stat.stat.exists
+        fail_msg: "Falta {{ env_file }}; copiar infra/env.example a infra/.env y editar."
+
+    - name: Cargar variables de .env
+#      ansible.builtin.set_fact:
+#        env_vars: "{{ lookup('community.general.dotenv', env_file) }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ playbook_dir }}/../scripts/dotenv_to_json.py"
+          - "{{ env_file }}"
+      delegate_to: 127.0.0.1
+      register: env_vars_raw
+      no_log: true
+      changed_when: false
+
+    - name: Decodificar variables de .env
+      ansible.builtin.set_fact:
+        env_vars: "{{ env_vars_raw.stdout | from_json }}"
+      no_log: true
+
+    - name: Validar variables mínimas de .env
+      ansible.builtin.assert:
+        that:
+          - env_vars.DJANGO_SECRET_KEY is defined
+          - env_vars.DJANGO_SECRET_KEY | length > 0
+        fail_msg: "Falta DJANGO_SECRET_KEY en {{ env_file }}."
+
+    - name: Verificar imágenes locales
+      ansible.builtin.command:
+        cmd: "docker image inspect {{ item }}:{{ image_tag }}"
+      loop: "{{ images }}"
+      delegate_to: 127.0.0.1
+      changed_when: false
+
+    - name: Verificar fuente local de wsda
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ wsda_source_dir }}/db.sqlite3"
+        - "{{ wsda_source_dir }}/media"
+      delegate_to: 127.0.0.1
+      register: wsda_source_stat
+
+    - name: Fallar si falta fuente de wsda
+      ansible.builtin.assert:
+        that: wsda_source_stat.results | rejectattr('stat.exists') | list | length == 0
+        fail_msg: "Falta db.sqlite3 o media en {{ wsda_source_dir }}."
+
+    - name: Limpiar staging local de wsda
+      ansible.builtin.file:
+        path: "{{ local_data_dir }}"
+        state: absent
+      delegate_to: 127.0.0.1
+
+    - name: Crear destino local de wsda
+      ansible.builtin.file:
+        path: "{{ local_data_dir }}/demo/wsda/seed"
+        state: directory
+        mode: "0755"
+      delegate_to: 127.0.0.1
+
+    - name: Curar datos de wsda localmente
+      ansible.builtin.command:
+        cmd: "bash {{ playbook_dir }}/../scripts/curate_wsda.sh"
+      environment:
+        MUESTRARIO_DATA: "{{ local_data_dir }}"
+        WSDA_SOURCE_DIR: "{{ wsda_source_dir }}"
+        CURATE_UID: "{{ local_uid }}"
+        CURATE_GID: "{{ local_gid }}"
+      delegate_to: 127.0.0.1
+      changed_when: true
+
+    - name: Crear directorios base en el servidor
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ site_dir | dirname }}"
+        - "{{ site_dir }}"
+        - "{{ data_dir }}"
+        - "{{ data_dir }}/demo"
+        - "{{ data_dir }}/demo/wsda"
+        - "{{ data_dir }}/demo/wsda/seed"
+
+    - name: Copiar Caddyfile
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../Caddyfile"
+        dest: "{{ site_dir }}/Caddyfile"
+        mode: "0644"
+
+    - name: Crear directorio local de imágenes
+      ansible.builtin.file:
+        path: "{{ local_image_dir }}"
+        state: directory
+        mode: "0755"
+      delegate_to: 127.0.0.1
+
+    - name: Crear directorio remoto de imágenes
+      ansible.builtin.file:
+        path: "{{ remote_image_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Exportar imágenes localmente
+      community.docker.docker_image:
+        name: "{{ item }}:{{ image_tag }}"
+        archive_path: "{{ local_image_dir }}/{{ item }}.tar"
+        source: local
+        state: present
+      loop: "{{ images }}"
+      delegate_to: 127.0.0.1
+
+    - name: Copiar imágenes al servidor
+      ansible.builtin.copy:
+        src: "{{ local_image_dir }}/{{ item }}.tar"
+        dest: "{{ remote_image_dir }}/{{ item }}.tar"
+        mode: "0600"
+      loop: "{{ images }}"
+
+    - name: Cargar imágenes en el servidor
+      community.docker.docker_image:
+        name: "{{ item }}:{{ image_tag }}"
+        load_path: "{{ remote_image_dir }}/{{ item }}.tar"
+        source: load
+        force_source: true
+        state: present
+      loop: "{{ images }}"
+
+    - name: Eliminar imágenes temporales del servidor
+      ansible.builtin.file:
+        path: "{{ remote_image_dir }}"
+        state: absent
+
+    - name: Prepara seed de wsda para sincronización
+      community.docker.docker_container:
+        name: muestrario-wsda-seed-chown
+        image: "muestrario:{{ image_tag }}"
+        user: "0:0"
+        state: started
+        recreate: true
+        detach: false
+        cleanup: true
+        pull: false
+        command:
+          - chown
+          - -R
+          - "{{ ansible_user_uid | string }}:{{ ansible_user_gid | string }}"
+          - /data/demo/wsda/seed
+        volumes:
+          - "{{ data_dir }}/demo/wsda:/data/demo/wsda"
+
+    - name: Sincronizar seed curado de wsda
+      ansible.posix.synchronize:
+        src: "{{ local_data_dir }}/demo/wsda/seed/"
+        dest: "{{ data_dir }}/demo/wsda/seed/"
+        delete: true
+
+    - name: Crear red de Docker
+      community.docker.docker_network:
+        name: "{{ network_name }}"
+        driver: bridge
+        state: present
+
+    - name: Crear directorios de datos y permisos
+      community.docker.docker_container:
+        name: muestrario-data-init
+        image: "muestrario:{{ image_tag }}"
+        user: "0:0"
+        state: started
+        recreate: true
+        detach: false
+        cleanup: true
+        pull: false
+        command:
+          - sh
+          - -c
+          - |
+            set -eu
+            mkdir -p \
+              /data/muestrario/db \
+              /data/muestrario/media \
+              /data/demo/finper/seed/media \
+              /data/demo/wsda/seed/media \
+              /data/demo/fragmento/seed/media \
+              /data/demo/slots/finper \
+              /data/demo/slots/wsda \
+              /data/demo/slots/fragmento \
+              /caddy/data \
+              /caddy/config
+            chown -R 1234:1234 /data
+            chown -R 1000:1000 /caddy
+        volumes:
+          - "{{ data_dir }}/muestrario:/data/muestrario"
+          - "{{ data_dir }}/demo:/data/demo"
+          - "{{ data_dir }}/caddy/data:/caddy/data"
+          - "{{ data_dir }}/caddy/config:/caddy/config"
+
+    - name: Crear contenedores de aplicaciones
+      community.docker.docker_container:
+        name: "{{ item.name }}"
+        image: "{{ item.image }}:{{ image_tag }}"
+        state: started
+        recreate: true
+        restart_policy: unless-stopped
+        pull: false
+        env: "{{ env_vars | combine(item.env) }}"
+        volumes: "{{ item.volumes }}"
+        command: "{{ item.command }}"
+        networks:
+          - name: "{{ network_name }}"
+        healthcheck:
+          test:
+            - CMD-SHELL
+            - "python -c \"import socket; socket.create_connection(('127.0.0.1', {{ item.healthcheck_port }}), 2).close()\""
+          interval: 30s
+          timeout: 5s
+          retries: 5
+      loop: "{{ app_containers }}"
+      loop_control:
+        label: "{{ item.name }}"
+      no_log: true
+
+    - name: Crear contenedor Caddy
+      community.docker.docker_container:
+        name: caddy
+        image: caddy:2.10
+        state: started
+        recreate: true
+        restart_policy: unless-stopped
+        pull: true
+        user: "1000:1000"
+        published_ports:
+          - "8080:8080"
+        volumes:
+          - "{{ site_dir }}/Caddyfile:/etc/caddy/Caddyfile:ro"
+          - "{{ data_dir }}/muestrario/media:/srv/muestrario-media:ro"
+          - "{{ data_dir }}/caddy/data:/data"
+          - "{{ data_dir }}/caddy/config:/config"
+        networks:
+          - name: "{{ network_name }}"
+
+    - name: Verificar sitios
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8080/"
+        headers:
+          Host: "{{ item }}"
+        status_code: 200
+      loop: "{{ demo_hosts }}"
+      register: demo_http
+      retries: 12
+      delay: 5
+      until: demo_http.status == 200
+      changed_when: false
+
+    - name: Eliminar staging local de wsda
+      ansible.builtin.file:
+        path: "{{ local_data_dir }}"
+        state: absent
+      delegate_to: 127.0.0.1
+
+    - name: Eliminar imágenes locales temporales
+      ansible.builtin.file:
+        path: "{{ local_image_dir }}"
+        state: absent
+      delegate_to: 127.0.0.1

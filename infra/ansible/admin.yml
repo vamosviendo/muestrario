@@ -1,0 +1,71 @@
+---
+- name: Preparar Docker y data-root
+  hosts: muestrario
+  become: true
+  vars:
+    docker_data_root: /home/vv/docker-data
+    remove_old_containers: true
+
+  tasks:
+    - name: Instalar rsync
+      ansible.builtin.apt:
+        name: rsync
+        state: present
+        update_cache: true
+
+    - name: Leer data-root actual
+      ansible.builtin.shell: docker info --format '{% raw %}{{ .DockerRootDir }}{% endraw %}'
+      register: docker_root
+      changed_when: false
+      failed_when: false
+
+    - name: Detener Docker para migrar datos
+      ansible.builtin.systemd:
+        name: docker
+        state: stopped
+      when: docker_root.stdout != docker_data_root
+
+    - name: Crear nuevo data-root
+      ansible.builtin.file:
+        path: "{{ docker_data_root }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0711"
+      when: docker_root.stdout != docker_data_root
+
+    - name: Copiar datos de Docker
+      ansible.builtin.command:
+        cmd: rsync -aHAX --numeric-ids /var/lib/docker/ {{ docker_data_root }}/
+      when: docker_root.stdout != docker_data_root
+
+    - name: Configurar daemon.json
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        mode: "0644"
+        content: |
+          {
+            "data-root": "{{ docker_data_root }}"
+          }
+
+    - name: Iniciar Docker
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Verificar data-root final
+      ansible.builtin.shell: docker info --format '{% raw %}{{ .DockerRootDir }}{% endraw %}'
+      register: docker_root_final
+      changed_when: false
+      failed_when: docker_root_final.stdout != docker_data_root
+
+    - name: Eliminar contenedores viejos
+      ansible.builtin.command:
+        cmd: "docker rm {{ item }}"
+      loop:
+        - wlili
+        - superlists
+        - testcontainer
+      when: remove_old_containers | bool
+      failed_when: false

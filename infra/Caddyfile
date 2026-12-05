@@ -17,7 +17,7 @@
     }
 }
 
-muestrario.hernandotejedor.com.ar {
+http://muestrario.hernandotejedor.com.ar {
     handle_path /media/* {
         root * /srv/muestrario-media
         file_server
@@ -25,14 +25,14 @@ muestrario.hernandotejedor.com.ar {
     import http_demo muestrario:8000
 }
 
-finper.hernandotejedor.com.ar {
+http://finper.hernandotejedor.com.ar {
     import http_demo finper:8004
 }
 
-wsda.hernandotejedor.com.ar {
+http://wsda.hernandotejedor.com.ar {
     import http_demo wsda:8888
 }
 
-fragmento.hernandotejedor.com.ar {
+http://fragmento.hernandotejedor.com.ar {
     import http_demo fragmento:8005
 }
