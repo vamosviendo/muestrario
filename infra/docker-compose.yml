@@ -11,7 +11,7 @@ services:
         set -eu
         mkdir -p \
           /data/muestrario/db \
-          /data/muestrario/media \ 
+          /data/muestrario/media \
           /data/demo/finper/seed/media \
           /data/demo/wsda/seed/media \
           /data/demo/fragmento/seed/media \
@@ -82,7 +82,7 @@ services:
         python manage.py migrate --noinput
         exec gunicorn --bind :8004 --workers 2 --timeout 60 finper.wsgi:application
     healthcheck:
-      test: [ "CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8004), 2); S.CLOSE()\"" ]
+      test: [ "CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8004), 2); s.close()\"" ]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -113,7 +113,7 @@ services:
         python manage.py migrate --noinput
         exec gunicorn --bind :8888 -w 2 --timeout 120 --max-requests 500 --max-requests-jitter 50 wlili.wsgi:application
     healthcheck:
-      test: [ "CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8888), 2); S.CLOSE()\"" ]
+      test: [ "CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8888), 2); s.close()\"" ]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -142,7 +142,7 @@ services:
         python manage.py migrate --noinput
         exec gunicorn --bind :8005 --workers 2 --timeout 60 escritor.wsgi:application
     healthcheck:
-      test: [ "CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8005), 2); S.CLOSE()\"" ]
+      test: [ "CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8005), 2); s.close()\"" ]
       interval: 30s
       timeout: 5s
       retries: 5
