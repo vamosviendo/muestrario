@@ -28,6 +28,7 @@
     wsda_source_dir: "{{ lookup('env', 'HOME') }}/prog/wlili/src"
     local_uid: "{{ lookup('pipe', 'id -u') }}"
     local_gid: "{{ lookup('pipe', 'id -g') }}"
+    cleanup_local_after_deploy: true
 
     app_containers:
       - name: muestrario
@@ -394,3 +395,12 @@
         path: "{{ local_image_dir }}"
         state: absent
       delegate_to: 127.0.0.1
+
+    - name: Limpiar contenedores e imágenes locales
+      ansible.builtin.command:
+        - argv:
+            - bash
+            - "{{ playbook_dir }}/../scripts/cleanup_local.sh"
+      delegate_to: 127.0.0.1
+      changed_when: true
+      when: cleanup_local_after_deploy
