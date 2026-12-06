@@ -7,13 +7,13 @@ PLATFORM="linux/amd64"
 
 # settings_app.py está gitignorado en finper. Se usa el archivo local si
 # existe; si no, la plantilla versionada en infra/docker.
-FINPER_SETTINGS_APP="${FINPER_SETTINGS_APP:-$ROOT_DIR/sr/finper/src/diario/settings_app.py}"
+FINPER_SETTINGS_APP="${FINPER_SETTINGS_APP:-$ROOT_DIR/src/finper/src/diario/settings_app.py}"
 if [ ! -f "$FINPER_SETTINGS_APP" ]; then
   FINPER_SETTINGS_APP="$INFRA_DIR/docker/finper_settings_app.py"
 fi
 
 build_with_vvdemo() (
-  set -euo pipefall
+  set -euo pipefail
 
   local app="$1"
   local dockerfile="$2"

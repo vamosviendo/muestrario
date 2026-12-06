@@ -5,7 +5,7 @@ SOURCE_DIR="${WSDA_SOURCE_DIR:-$HOME/prog/wlili/src}"
 SOURCE_DB="$SOURCE_DIR/db.sqlite3"
 SOURCE_MEDIA="$SOURCE_DIR/media"
 DEST_HOST="${DEPLOY_HOST:-vv@pc-living}"
-DEST_DIR="${WSDA_DEST_DIR:-/home/vv/muestrario-data/source/wsda}"
+DEST_DIR="${WSDA_DEST_DIR:-/home/vv/sites/muestrario/data/source/wsda}"
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT

@@ -4,8 +4,8 @@
   become: false
 
   vars:
-    data_dir: /home/vv/muestrario-data
     site_dir: /home/vv/sites/muestrario
+    data_dir: "{{ site_dir }}/data"
     network_name: muestrario-net
     image_tag: local
 
@@ -398,9 +398,9 @@
 
     - name: Limpiar contenedores e imágenes locales
       ansible.builtin.command:
-        - argv:
-            - bash
-            - "{{ playbook_dir }}/../scripts/cleanup_local.sh"
+        argv:
+          - bash
+          - "{{ playbook_dir }}/../scripts/cleanup_local.sh"
       delegate_to: 127.0.0.1
       changed_when: true
       when: cleanup_local_after_deploy

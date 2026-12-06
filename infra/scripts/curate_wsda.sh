@@ -2,7 +2,7 @@
 set -euo pipefail
 
 INFRA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DATA_DIR="${MUESTRARIO_DATA:-/home/vv/muestrario-data}"
+DATA_DIR="${MUESTRARIO_DATA:-/home/vv/sites/muestrario/data}"
 SOURCE_DIR="${WSDA_SOURCE_DIR:-$DATA_DIR/source/wsda}"
 DEST_DIR="$DATA_DIR/demo/wsda/seed"
 CURATE_UID="${CURATE_UID:-$(id -u)}"
