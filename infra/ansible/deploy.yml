@@ -30,6 +30,7 @@
     local_uid: "{{ lookup('pipe', 'id -u') }}"
     local_gid: "{{ lookup('pipe', 'id -g') }}"
     cleanup_local_after_deploy: true
+    prune_server_images: true
 
     app_containers:
       - name: muestrario
@@ -396,6 +397,19 @@
       delay: 5
       until: muestrario_http.status == 200
       changed_when: false
+
+    - name: Limpiar imágenes huérfanas del servidor
+      ansible.builtin.command:
+        argv:
+          - docker
+          - image
+          - prune
+          - -f
+          - --filter
+          - until=168h
+      register: docker_image_prune
+      changed_when: "'Deleted Images' in docker_image_prune.stdout"
+      when: prune_server_images | bool
 
     - name: Eliminar staging local de wsda
       ansible.builtin.file:
