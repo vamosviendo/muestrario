@@ -4,7 +4,8 @@ set -euo pipefail
 INFRA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 HOSTS=(
-  muestrario.hernandotejedor.com.ar
+  hernandotejedor.com.ar
+  www.hernandotejedor.com.ar
   finper.hernandotejedor.com.ar
   wsda.hernandotejedor.com.ar
   fragmento.hernandotejedor.com.ar
@@ -64,6 +65,11 @@ if [ "$ok" -ne 1 ]; then
   docker compose logs --no-color --tail=80 >&2 || true
   exit 1
 fi
+
+code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 3 \
+  -H "Host: hernandotejedor.com.ar" \
+  "$URL/muestrario/" || true)"
+[ "$code" = "200" ] || { echo "Muestrario devolvió $code" >&2; exit 1; }
 
 code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 3 \
   -X POST -H "Host: wsda.hernandotejedor.com.ar" "$URL" || true)"

@@ -5,6 +5,13 @@ from catalogo.models import Proyecto
 from tests.utils import crear_proyecto
 
 
+class TestLanding:
+    def test_usa_template_landing(self, client):
+        response = client.get(reverse("landing"))
+        assert response.status_code == 200
+        assert response.template_name == ["catalogo/landing.html"]
+
+
 @pytest.mark.django_db
 class TestListaProyectos:
     def test_muestra_los_proyectos(self, client, proyecto):

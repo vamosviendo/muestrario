@@ -15,8 +15,9 @@
       - wsda
       - fragmento
 
-    demo_hosts:
-      - muestrario.hernandotejedor.com.ar
+    verify_hosts:
+      - hernandotejedor.com.ar
+      - www.hernandotejedor.com.ar
       - finper.hernandotejedor.com.ar
       - wsda.hernandotejedor.com.ar
       - fragmento.hernandotejedor.com.ar
@@ -377,11 +378,23 @@
         headers:
           Host: "{{ item }}"
         status_code: 200
-      loop: "{{ demo_hosts }}"
+      loop: "{{ verify_hosts }}"
       register: demo_http
       retries: 12
       delay: 5
       until: demo_http.status == 200
+      changed_when: false
+
+    - name: Verificar Muestrario en /muestrario/
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8080/muestrario/"
+        headers:
+          Host: hernandotejedor.com.ar
+        status_code: 200
+      register: muestrario_http
+      retries: 12
+      delay: 5
+      until: muestrario_http.status == 200
       changed_when: false
 
     - name: Eliminar staging local de wsda

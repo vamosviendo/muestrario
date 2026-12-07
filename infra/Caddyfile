@@ -17,7 +17,7 @@
     }
 }
 
-http://muestrario.hernandotejedor.com.ar {
+http://hernandotejedor.com.ar, http://www.hernandotejedor.com.ar {
     handle_path /media/* {
         root * /srv/muestrario-media
         file_server
