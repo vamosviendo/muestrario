@@ -37,13 +37,13 @@ def test_visitante_puede_agregar_movimiento_y_reset_lo_descarta(crear_navegador,
 
 
 def test_admin_persiste_movimiento_en_el_seed(
-    crear_navegador, finper_url, credenciales_admin, admin_tests_habilitados
+    crear_navegador, finper_url, finper_credenciales_admin, finper_admin_tests_habilitados
 ):
     admin = crear_navegador(finper_url)
     visitante = crear_navegador(finper_url)
     concepto = f"Test admin {uuid.uuid4().hex[:8]}"
 
-    login_seed_admin(admin, credenciales_admin)
+    login_seed_admin(admin, finper_credenciales_admin)
     try:
         crear_movimiento(admin, concepto)
 

@@ -40,13 +40,13 @@ def test_visitante_puede_crear_post_y_reset_lo_descarta(crear_navegador, fragmen
 
 
 def test_admin_persiste_post_en_el_seed(
-    crear_navegador, fragmento_url, credenciales_admin, admin_tests_habilitados
+    crear_navegador, fragmento_url, fragmento_credenciales_admin, fragmento_admin_tests_habilitados
 ):
     admin = crear_navegador(fragmento_url)
     visitante = crear_navegador(fragmento_url)
     titulo = f"Test admin {uuid.uuid4().hex[:8]}"
 
-    login_seed_admin(admin, credenciales_admin)
+    login_seed_admin(admin, fragmento_credenciales_admin)
     try:
         crear_post(admin, titulo)
 
