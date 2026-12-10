@@ -9,6 +9,9 @@ from vvdemo.models import SeedMarker
 
 class Command(BaseCommand):
     def handle(self, *args, **options):
+        self._sembrar()
+
+    def _sembrar(self):
         hoy = timezone.localdate()
 
         peso = Moneda.crear(sk="p", nombre="Peso")
