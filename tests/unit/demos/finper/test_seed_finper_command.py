@@ -33,14 +33,14 @@ class TestSeedFinper:
         assert Movimiento.cantidad() == 10
         assert SeedMarker.objects.filter(proyecto="finper").exists()
 
-    # def test_crea_el_admin_configurado(self, entorno_admin):
-    #     call_command("seed_finper")
-    #
-    #     admin = get_user_model().objects.get(username=entorno_admin["username"])
-    #     assert admin.check_password(entorno_admin["password"])
-    #     assert admin.is_active
-    #     assert admin.is_staff
-    #     assert admin.is_superuser
+    def test_crea_el_admin_configurado(self, entorno_admin):
+        call_command("seed_finper")
+
+        admin = get_user_model().objects.get(username=entorno_admin["username"])
+        assert admin.check_password(entorno_admin["password"])
+        assert admin.is_active
+        assert admin.is_staff
+        assert admin.is_superuser
     #
     # def test_es_idempotente(self, entorno_admin):
     #     call_command("seed_finper")

@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.core.management import BaseCommand
 from django.utils import timezone
 
@@ -9,7 +10,15 @@ from vvdemo.models import SeedMarker
 
 class Command(BaseCommand):
     def handle(self, *args, **options):
+        self._crear_admin("admin_demo", clave="clave-demo")
         self._sembrar()
+
+    def _crear_admin(self, username, clave):
+        usuario = get_user_model().objects.create(username=username)
+        usuario.is_staff = True
+        usuario.is_superuser = True
+        usuario.set_password(clave)
+        usuario.save()
 
     def _sembrar(self):
         hoy = timezone.localdate()
