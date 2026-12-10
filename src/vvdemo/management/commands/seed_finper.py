@@ -14,13 +14,16 @@ class Command(BaseCommand):
         self._sembrar()
 
     def _crear_admin(self, username, clave):
-        usuario = get_user_model().objects.create(username=username)
+        usuario, _ = get_user_model().objects.get_or_create(username=username)
         usuario.is_staff = True
         usuario.is_superuser = True
         usuario.set_password(clave)
         usuario.save()
 
     def _sembrar(self):
+        if SeedMarker.objects.filter(proyecto="finper").exists():
+            return
+
         hoy = timezone.localdate()
 
         peso = Moneda.crear(sk="p", nombre="Peso")

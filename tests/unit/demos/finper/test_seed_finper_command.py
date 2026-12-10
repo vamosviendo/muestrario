@@ -41,18 +41,18 @@ class TestSeedFinper:
         assert admin.is_active
         assert admin.is_staff
         assert admin.is_superuser
-    #
-    # def test_es_idempotente(self, entorno_admin):
-    #     call_command("seed_finper")
-    #     call_command("seed_finper")
-    #
-    #     assert Moneda.cantidad() == 2
-    #     assert Cotizacion.cantidad() >= 3
-    #     assert Titular.cantidad() == 1
-    #     assert Cuenta.cantidad() == 2
-    #     assert Movimiento.cantidad() == 10
-    #     assert SeedMarker.objects.filter(proyecto="finper").count() == 1
-    #
+
+    def test_es_idempotente(self, entorno_admin):
+        call_command("seed_finper")
+        call_command("seed_finper")
+
+        assert Moneda.cantidad() == 2
+        assert Cotizacion.cantidad() >= 3
+        assert Titular.cantidad() == 1
+        assert Cuenta.cantidad() == 2
+        assert Movimiento.cantidad() == 10
+        assert SeedMarker.objects.filter(proyecto="finper").count() == 1
+
     # def test_reset_reconstruye_la_demo(self, entorno_admin):
     #     call_command("seed_finper")
     #     Titular.crear(sk="extra", nombre="Titular extra", fecha_alta=date.today())
