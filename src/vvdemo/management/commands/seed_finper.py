@@ -1,0 +1,68 @@
+from datetime import timedelta
+
+from django.core.management import BaseCommand
+from django.utils import timezone
+
+from diario.models import Moneda, Cotizacion, Titular, CuentaInteractiva, Movimiento, Dia
+from vvdemo.models import SeedMarker
+
+
+class Command(BaseCommand):
+    def handle(self, *args, **options):
+        hoy = timezone.localdate()
+
+        peso = Moneda.crear(sk="p", nombre="Peso")
+        dolar = Moneda.crear(sk="usd", nombre="Dolar")
+
+        for dias in (2, 1, 0):
+            Cotizacion.crear(
+                moneda=dolar,
+                fecha=hoy - timedelta(days=dias),
+                importe_compra = 1000 * dias,
+                importe_venta = 1050 * dias,
+            )
+
+        titular = Titular.crear(
+            sk="titular_demo",
+            nombre="Titular Demo",
+            fecha_alta=hoy - timedelta(days=30),
+        )
+
+        caja = CuentaInteractiva.crear(
+            nombre="Caja",
+            sk="caja",
+            titular=titular,
+            moneda=peso,
+            fecha_creacion=hoy - timedelta(days=30),
+        )
+        banco = CuentaInteractiva.crear(
+            nombre="Banco",
+            sk="banco",
+            titular=titular,
+            moneda=peso,
+            fecha_creacion=hoy - timedelta(days=30),
+        )
+
+        movimientos = (
+            ("Venta de servicios", 120000, caja, None),
+            ("Compra de insumos", 18000, None, caja),
+            ("Transferencia a banco", 50000, banco, caja),
+            ("Pago de alquiler", 35000, None, banco),
+            ("Cobro de cliente", 80000, banco, None),
+            ("Gastos de transporte", 7500, None, caja),
+            ("Venta de curso", 45000, caja, None),
+            ("Servicios online", 12500, None, banco),
+            ("Aporte de capital", 100000, banco, None),
+            ("Retiro para gastos", 20000, None, caja),
+        )
+        for indice, (concepto, importe, entrada, salida) in enumerate(movimientos):
+            fecha = hoy - timedelta(days=9 - indice)
+            Movimiento.crear(
+                concepto=concepto,
+                importe=importe,
+                cta_entrada=entrada,
+                cta_salida=salida,
+                dia=Dia.crear(fecha=fecha),
+            )
+
+        SeedMarker.objects.create(proyecto="finper")
