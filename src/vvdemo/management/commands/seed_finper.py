@@ -9,7 +9,16 @@ from vvdemo.models import SeedMarker
 
 
 class Command(BaseCommand):
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--reset",
+            action="store_true",
+            help="Elimina los datos de la demo y los vuelve a crear"
+        )
+
     def handle(self, *args, **options):
+        if options["reset"]:
+            self._reset()
         self._crear_admin("admin_demo", clave="clave-demo")
         self._sembrar()
 
@@ -81,3 +90,9 @@ class Command(BaseCommand):
             )
 
         SeedMarker.objects.create(proyecto="finper")
+
+    def _reset(self):
+        SeedMarker.objects.filter(proyecto="finper").delete()
+        Titular.todes().delete()
+        Moneda.todes().delete()
+        Dia.todes().delete()

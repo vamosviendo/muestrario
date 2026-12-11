@@ -53,17 +53,17 @@ class TestSeedFinper:
         assert Movimiento.cantidad() == 10
         assert SeedMarker.objects.filter(proyecto="finper").count() == 1
 
-    # def test_reset_reconstruye_la_demo(self, entorno_admin):
-    #     call_command("seed_finper")
-    #     Titular.crear(sk="extra", nombre="Titular extra", fecha_alta=date.today())
-    #
-    #     call_command("seed_finper", "--reset")
-    #
-    #     assert Titular.cantidad() == 1
-    #     assert not Titular.filtro(sk="extra").exists()
-    #     assert Cuenta.cantidad() == 2
-    #     assert Movimiento.cantidad() == 10
-    #     assert SeedMarker.objects.filter(proyecto="finper").count() == 1
+    def test_reset_reconstruye_la_demo(self, entorno_admin):
+        call_command("seed_finper")
+        Titular.crear(sk="extra", nombre="Titular extra", fecha_alta=date.today())
+
+        call_command("seed_finper", "--reset")
+
+        assert Titular.cantidad() == 1
+        assert not Titular.filtro(sk="extra").exists()
+        assert Cuenta.cantidad() == 2
+        assert Movimiento.cantidad() == 10
+        assert SeedMarker.objects.filter(proyecto="finper").count() == 1
     #
     # def test_exige_credenciales_de_admin(self, monkeypatch):
     #     monkeypatch.delenv("SEED_ADMIN_USERNAME", raising=False)
