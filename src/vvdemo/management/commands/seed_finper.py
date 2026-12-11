@@ -1,7 +1,8 @@
+import os
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.core.management import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from diario.models import Moneda, Cotizacion, Titular, CuentaInteractiva, Movimiento, Dia
@@ -17,10 +18,20 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        username, clave = self._credenciales()
+
         if options["reset"]:
             self._reset()
         self._crear_admin("admin_demo", clave="clave-demo")
         self._sembrar()
+
+    def _credenciales(self):
+        username = os.getenv("SEED_ADMIN_USERNAME", "").strip()
+        clave = os.getenv("SEED_ADMIN_PASSWORD")
+
+        if not username or not clave:
+            raise CommandError("Se requieren las credenciales de admin")
+        return username, clave
 
     def _crear_admin(self, username, clave):
         usuario, _ = get_user_model().objects.get_or_create(username=username)

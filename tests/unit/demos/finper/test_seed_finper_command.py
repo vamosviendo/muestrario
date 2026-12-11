@@ -64,10 +64,10 @@ class TestSeedFinper:
         assert Cuenta.cantidad() == 2
         assert Movimiento.cantidad() == 10
         assert SeedMarker.objects.filter(proyecto="finper").count() == 1
-    #
-    # def test_exige_credenciales_de_admin(self, monkeypatch):
-    #     monkeypatch.delenv("SEED_ADMIN_USERNAME", raising=False)
-    #     monkeypatch.delenv("SEED_ADMIN_PASSWORD", raising=False)
-    #
-    #     with pytest.raises(CommandError):
-    #         call_command("seed_finper")
+
+    def test_exige_credenciales_de_admin(self, monkeypatch):
+        monkeypatch.delenv("SEED_ADMIN_USERNAME", raising=False)
+        monkeypatch.delenv("SEED_ADMIN_PASSWORD", raising=False)
+
+        with pytest.raises(CommandError):
+            call_command("seed_finper")
