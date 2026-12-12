@@ -9,6 +9,7 @@ pytest.importorskip("diario")
 
 from diario.models import Cotizacion, Cuenta, Moneda, Movimiento, Titular  # noqa: E402
 
+from vvdemo.management.commands.seed_finper import Command  # noqa: E402
 from vvdemo.models import SeedMarker  # noqa: E402
 
 
@@ -80,3 +81,19 @@ class TestSeedFinper:
 
         with pytest.raises(CommandError):
             call_command("seed_finper")
+
+    def test_falla_del_seed_no_deja_datos_parciales(self, entorno_admin, monkeypatch):
+        sembrar = Command._sembrar
+
+        def sembrar_y_fallar(self):
+            sembrar(self)
+            raise RuntimeError("falla simulada")
+
+        monkeypatch.setattr(Command, "_sembrar", sembrar_y_fallar)
+
+        with pytest.raises(RuntimeError):
+            call_command("seed_finper")
+
+        assert Moneda.cantidad() == 0
+        assert not SeedMarker.objects.exists()
+        assert not get_user_model().objects.filter(username=entorno_admin["username"]).exists()

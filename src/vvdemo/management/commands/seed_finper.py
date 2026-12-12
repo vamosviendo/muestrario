@@ -1,6 +1,7 @@
 import os
 from datetime import timedelta
 
+from django.db import transaction
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
@@ -20,10 +21,11 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         username, clave = self._credenciales()
 
-        if options["reset"]:
-            self._reset()
-        self._crear_admin(username, clave)
-        self._sembrar()
+        with transaction.atomic():
+            if options["reset"]:
+                self._reset()
+            self._crear_admin(username, clave)
+            self._sembrar()
 
     def _credenciales(self):
         username = os.getenv("SEED_ADMIN_USERNAME", "").strip()
