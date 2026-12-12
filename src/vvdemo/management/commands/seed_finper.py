@@ -4,10 +4,14 @@ from datetime import timedelta
 from django.db import transaction
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
+from django.db.models import QuerySet
 from django.utils import timezone
 
-from diario.models import Moneda, Cotizacion, Titular, CuentaInteractiva, Movimiento, Dia
+from diario.models import Moneda, Cotizacion, Titular, CuentaInteractiva, Movimiento, Dia, SaldoDiario, Cuenta
 from vvdemo.models import SeedMarker
+
+
+VERSION = "1"
 
 
 class Command(BaseCommand):
@@ -19,24 +23,31 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        username, clave = self._credenciales()
+        username, clave, email = self._credenciales()
 
         with transaction.atomic():
             if options["reset"]:
                 self._reset()
-            self._crear_admin(username, clave)
+            self._crear_admin(username, clave, email)
             self._sembrar()
 
     def _credenciales(self):
         username = os.getenv("SEED_ADMIN_USERNAME", "").strip()
         clave = os.getenv("SEED_ADMIN_PASSWORD")
+        email = os.getenv("SEED_ADMIN_EMAIL", "").strip()
 
         if not username or not clave:
             raise CommandError("Se requieren las credenciales de admin")
-        return username, clave
+        return username, clave, email
 
-    def _crear_admin(self, username, clave):
-        usuario, _ = get_user_model().objects.get_or_create(username=username)
+    def _crear_admin(self, username, clave, email):
+        Usuario = get_user_model()
+        usuario, _ = Usuario.objects.get_or_create(
+            username=username,
+            defaults={"email": email}
+        )
+
+        usuario.email = email or usuario.email
         usuario.is_active = True
         usuario.is_staff = True
         usuario.is_superuser = True
@@ -50,7 +61,7 @@ class Command(BaseCommand):
         hoy = timezone.localdate()
 
         peso = Moneda.crear(sk="p", nombre="Peso")
-        dolar = Moneda.crear(sk="usd", nombre="Dolar")
+        dolar = Moneda.crear(sk="usd", nombre="Dólar")
 
         for dias in (2, 1, 0):
             Cotizacion.crear(
@@ -103,10 +114,16 @@ class Command(BaseCommand):
                 dia=Dia.crear(fecha=fecha),
             )
 
-        SeedMarker.objects.create(proyecto="finper")
+        SeedMarker.objects.update_or_create(proyecto="finper", defaults={"version": VERSION})
 
     def _reset(self):
         SeedMarker.objects.filter(proyecto="finper").delete()
-        Titular.todes().delete()
-        Moneda.todes().delete()
+        Movimiento.todes().delete()
+        SaldoDiario.todes().delete()
         Dia.todes().delete()
+        for cuenta in Cuenta.todes():
+            cuenta.delete()
+        Titular.todes().delete()
+        Cotizacion.todes().delete()
+        Moneda.todes().delete()
+        SeedMarker.objects.filter(proyecto="finper").delete()
