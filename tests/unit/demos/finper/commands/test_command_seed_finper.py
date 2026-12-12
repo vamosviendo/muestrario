@@ -42,6 +42,15 @@ class TestSeedFinper:
         assert admin.is_staff
         assert admin.is_superuser
 
+    def test_reactiva_admin_existente(self, entorno_admin):
+        Usuario = get_user_model()
+        Usuario.objects.create(username=entorno_admin["username"], is_active=False)
+
+        call_command("seed_finper")
+
+        admin = Usuario.objects.get(username=entorno_admin["username"])
+        assert admin.is_active
+
     def test_es_idempotente(self, entorno_admin):
         call_command("seed_finper")
         call_command("seed_finper")

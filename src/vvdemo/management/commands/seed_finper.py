@@ -35,6 +35,7 @@ class Command(BaseCommand):
 
     def _crear_admin(self, username, clave):
         usuario, _ = get_user_model().objects.get_or_create(username=username)
+        usuario.is_active = True
         usuario.is_staff = True
         usuario.is_superuser = True
         usuario.set_password(clave)
@@ -53,8 +54,8 @@ class Command(BaseCommand):
             Cotizacion.crear(
                 moneda=dolar,
                 fecha=hoy - timedelta(days=dias),
-                importe_compra = 1000 * dias,
-                importe_venta = 1050 * dias,
+                importe_compra = 1000 + dias,
+                importe_venta = 1050 + dias,
             )
 
         titular = Titular.crear(
