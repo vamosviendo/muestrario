@@ -14,10 +14,10 @@ from vvdemo.models import SeedMarker  # noqa: E402
 
 @pytest.fixture
 def entorno_admin(monkeypatch):
-    clave = "clave-demo"
-    monkeypatch.setenv("SEED_ADMIN_USERNAME", "admin_demo")
+    clave = "clave-finper"
+    monkeypatch.setenv("SEED_ADMIN_USERNAME", "admin_finper")
     monkeypatch.setenv("SEED_ADMIN_PASSWORD", clave)
-    return {"username": "admin_demo", "password": clave}
+    return {"username": "admin_finper", "password": clave}
 
 
 @pytest.mark.django_db

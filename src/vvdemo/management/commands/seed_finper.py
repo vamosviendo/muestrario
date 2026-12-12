@@ -22,7 +22,7 @@ class Command(BaseCommand):
 
         if options["reset"]:
             self._reset()
-        self._crear_admin("admin_demo", clave="clave-demo")
+        self._crear_admin(username, clave)
         self._sembrar()
 
     def _credenciales(self):
