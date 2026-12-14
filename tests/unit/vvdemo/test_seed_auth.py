@@ -144,6 +144,21 @@ class TestEliminarCookie:
         assert cookie["expires"] == "Thu, 01 Jan 1970 00:00:00 GMT"
         assert cookie["domain"] == "example.test"
         assert cookie["path"] == "/"
+
+    def test_devuelve_response_con_cookie_eliminada(self, settings):
+        settings.DEMO_COOKIE_DOMAIN = "example.test"
+        response = HttpResponse("ok")
+
+        respuesta = eliminar_cookie(response)
+        assert type(respuesta) == HttpResponse
+
+        cookie = respuesta.cookies[COOKIE_NAME]
+        assert cookie.value == ""
+        assert int(cookie["max-age"]) == 0
+        assert cookie["expires"] == "Thu, 01 Jan 1970 00:00:00 GMT"
+        assert cookie["domain"] == "example.test"
+        assert cookie["path"] == "/"
+
 #
 #
 # def test_login_y_logout_estan_declaradas_en_el_middleware():
