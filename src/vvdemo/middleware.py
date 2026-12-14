@@ -18,7 +18,14 @@ from django.template.loader import render_to_string
 from django.views.static import serve
 
 from vvdemo.conf import get_slot_manager
-from vvdemo.seed_auth import crear_token, LOGIN_PATH, publicar_cookie, usuario_desde_request
+from vvdemo.seed_auth import (
+    crear_token,
+    eliminar_cookie,
+    LOGIN_PATH,
+    LOGOUT_PATH,
+    publicar_cookie,
+    usuario_desde_request
+)
 from vvdemo.slots import SidInvalido, SlotNoDisponible, validar_sid
 
 
@@ -341,6 +348,9 @@ class SeedAdminAuthMiddleware:
         if request.path == LOGIN_PATH:
             return self._login(request)
 
+        if request.path == LOGOUT_PATH:
+            return self._logout(request)
+
         usuario = usuario_desde_request(request)
 
         if usuario is not None:
@@ -370,3 +380,6 @@ class SeedAdminAuthMiddleware:
             )
 
         return render(request, "vvdemo/seed_login.html")
+
+    def _logout(self, request):
+        return eliminar_cookie(HttpResponseRedirect("/"))

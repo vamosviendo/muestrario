@@ -3,7 +3,13 @@ from django.contrib.auth.models import AnonymousUser
 from django.http import HttpResponse
 
 from vvdemo.middleware import SeedAdminAuthMiddleware
-from vvdemo.seed_auth import crear_token, COOKIE_NAME, LOGIN_PATH, usuario_desde_token
+from vvdemo.seed_auth import (
+    crear_token,
+    COOKIE_NAME,
+    LOGIN_PATH,
+    LOGOUT_PATH,
+    usuario_desde_token)
+
 
 
 @pytest.mark.django_db
@@ -86,21 +92,21 @@ def test_middleware_login_invalido_muestra_error(rf):
 
     assert response.status_code == 200
     assert 'id="id_error_login"' in response.content.decode()
-#
-#
-# @pytest.mark.django_db
-# def test_middleware_logout_elimina_cookie(admin, rf):
-#     valor = crear_token(admin)
-#     request = rf.get(LOGOUT_PATH, HTTP_COOKIE=f"{COOKIE_NAME}={valor}")
-#     request.user = admin
-#
-#     response = SeedAdminAuthMiddleware(
-#         lambda req: pytest.fail("El logout no debe llegar a la vista")
-#     )(request)
-#
-#     assert response.status_code == 302
-#     assert response.url == "/"
-#     assert int(response.cookies[COOKIE_NAME]["max-age"]) == 0
+
+
+@pytest.mark.django_db
+def test_middleware_logout_elimina_cookie(admin, rf):
+    valor = crear_token(admin)
+    request = rf.get(LOGOUT_PATH, HTTP_COOKIE=f"{COOKIE_NAME}={valor}")
+    request.user = admin
+
+    response = SeedAdminAuthMiddleware(
+        lambda req: pytest.fail("El logout no debe llegar a la vista")
+    )(request)
+
+    assert response.status_code == 302
+    assert response.url == "/"
+    assert int(response.cookies[COOKIE_NAME]["max-age"]) == 0
 #
 #
 # @pytest.mark.django_db
