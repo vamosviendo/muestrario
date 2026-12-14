@@ -12,7 +12,7 @@ LOGOUT_PATH = "/__seed/logout/"
 
 
 def crear_token(usuario):
-    return signing.dumps({"username": usuario.username, "password": usuario.password})
+    return signing.dumps({"uid": usuario.pk, "password": usuario.password})
 
 
 def eliminar_cookie(response):
@@ -40,7 +40,7 @@ def publicar_cookie(response, firma):
 def usuario_desde_token(firma):
     try:
         datos = signing.loads(firma, max_age=_ttl())
-        user = User.objects.get(username=datos["username"])
+        user = User.objects.get(pk=datos["uid"])
     except (
             signing.BadSignature,
             KeyError,

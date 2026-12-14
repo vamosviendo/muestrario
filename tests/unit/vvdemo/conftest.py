@@ -1,8 +1,20 @@
 import sqlite3
 
 import pytest
+from django.contrib.auth import get_user_model
 
 from vvdemo.slots import SlotManager
+
+
+User = get_user_model()
+
+
+@pytest.fixture
+def admin(db):
+    usuario = User.objects.create_user(username="admin")
+    usuario.set_password("clave-demo")
+    usuario.save()
+    return usuario
 
 
 @pytest.fixture
