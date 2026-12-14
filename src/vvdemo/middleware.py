@@ -363,4 +363,10 @@ class SeedAdminAuthMiddleware:
                     crear_token(usuario),
                 )
 
+            return render(
+                request,
+                "vvdemo/seed_login.html",
+                {"error_login": "Usuario o contraseña incorrectos."},
+            )
+
         return render(request, "vvdemo/seed_login.html")
