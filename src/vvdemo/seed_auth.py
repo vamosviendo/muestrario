@@ -36,6 +36,8 @@ def publicar_cookie(response, firma):
         max_age=_ttl(),
     )
 
+    return response
+
 
 def usuario_desde_token(firma):
     try:

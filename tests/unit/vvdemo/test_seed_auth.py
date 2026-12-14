@@ -110,6 +110,14 @@ class TestPublicarCookie:
 
         assert response.cookies[COOKIE_NAME].value == token
 
+    def test_devuelve_response_modificada(self, admin):
+        response = HttpResponse("ok")
+        token = crear_token(admin)
+        respuesta = publicar_cookie(response, token)
+
+        assert type(respuesta) == HttpResponse
+        assert respuesta.cookies[COOKIE_NAME].value == token
+
 
 class TestEliminarCookie:
 
