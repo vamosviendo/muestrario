@@ -1,5 +1,3 @@
-import pytest
-from django.contrib.auth import get_user_model
 from django.core import signing
 from django.http import HttpResponse
 

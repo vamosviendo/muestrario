@@ -37,21 +37,21 @@ def test_middleware_ignora_cookie_invalida(rf):
 
     assert response.content == b"False"
     assert not hasattr(request, "demo_admin")
-#
-#
-# @pytest.mark.django_db
-# def test_middleware_muestra_login(rf):
-#     request = rf.get(LOGIN_PATH)
-#     request.user = AnonymousUser()
-#
-#     response = SeedAdminAuthMiddleware(
-#         lambda req: pytest.fail("El login no debe llegar a la vista")
-#     )(request)
-#
-#     assert response.status_code == 200
-#     contenido = response.content.decode()
-#     assert 'id="id_username"' in contenido
-#     assert 'id="id_password"' in contenido
+
+
+@pytest.mark.django_db
+def test_middleware_muestra_login(rf):
+    request = rf.get(LOGIN_PATH)
+    request.user = AnonymousUser()
+
+    response = SeedAdminAuthMiddleware(
+        lambda req: pytest.fail("El login no debe llegar a la vista")
+    )(request)
+
+    assert response.status_code == 200
+    contenido = response.content.decode()
+    assert 'id="id_username"' in contenido
+    assert 'id="id_password"' in contenido
 #
 #
 # @pytest.mark.django_db

@@ -13,12 +13,13 @@ from django.http.response import (
     HttpResponseNotAllowed,
     HttpResponseNotFound,
 )
+from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.views.static import serve
 
 from vvdemo.conf import get_slot_manager
-from vvdemo.seed_auth import usuario_desde_request
-from vvdemo.slots import SID_RE, SidInvalido, SlotNoDisponible, validar_sid
+from vvdemo.seed_auth import LOGIN_PATH, usuario_desde_request
+from vvdemo.slots import SidInvalido, SlotNoDisponible, validar_sid
 
 
 class SandboxMiddleware:
@@ -337,6 +338,9 @@ class SeedAdminAuthMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path == LOGIN_PATH:
+            return self._login(request)
+
         usuario = usuario_desde_request(request)
 
         if usuario is not None:
@@ -344,3 +348,6 @@ class SeedAdminAuthMiddleware:
             request.demo_admin = usuario
 
         return self.get_response(request)
+
+    def _login(self, request):
+        return render(request, "vvdemo/seed_login.html")
