@@ -17,6 +17,7 @@ from django.template.loader import render_to_string
 from django.views.static import serve
 
 from vvdemo.conf import get_slot_manager
+from vvdemo.seed_auth import usuario_desde_request
 from vvdemo.slots import SID_RE, SidInvalido, SlotNoDisponible, validar_sid
 
 
@@ -321,3 +322,25 @@ class BannerMiddleware:
         response["Content-Length"] = str(len(contenido))
 
         return response
+
+
+class SeedAdminAuthMiddleware:
+    """ Autentica como admin del seed mediante la cookie firmada.
+
+        Si la cookie contiene un token válido, asigna el usuario a
+        ``request.user`` y lo expone en ``request.demo_admin`` antes de
+        continuar la cadena. Si el token falta o es inválido, deja
+        ``request.user`` como está y no define ``request.demo_admin``.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        usuario = usuario_desde_request(request)
+
+        if usuario is not None:
+            request.user = usuario
+            request.demo_admin = usuario
+
+        return self.get_response(request)
