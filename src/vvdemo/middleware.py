@@ -2,7 +2,7 @@ import uuid
 from contextlib import contextmanager
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
+from django.contrib.auth import authenticate, get_user_model
 from django.core.exceptions import SuspiciousFileOperation
 from django.core.signals import setting_changed
 from django.db import connections
@@ -18,7 +18,7 @@ from django.template.loader import render_to_string
 from django.views.static import serve
 
 from vvdemo.conf import get_slot_manager
-from vvdemo.seed_auth import LOGIN_PATH, usuario_desde_request
+from vvdemo.seed_auth import crear_token, LOGIN_PATH, publicar_cookie, usuario_desde_request
 from vvdemo.slots import SidInvalido, SlotNoDisponible, validar_sid
 
 
@@ -350,4 +350,17 @@ class SeedAdminAuthMiddleware:
         return self.get_response(request)
 
     def _login(self, request):
+        if request.method == "POST":
+            usuario = authenticate(
+                request=request,
+                username=request.POST.get("username", ""),
+                password=request.POST.get("password", ""),
+            )
+
+            if usuario is not None and usuario.is_active:
+                return publicar_cookie(
+                    HttpResponseRedirect("/"),
+                    crear_token(usuario),
+                )
+
         return render(request, "vvdemo/seed_login.html")

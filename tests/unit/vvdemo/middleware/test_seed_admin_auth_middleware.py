@@ -3,7 +3,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.http import HttpResponse
 
 from vvdemo.middleware import SeedAdminAuthMiddleware
-from vvdemo.seed_auth import crear_token, COOKIE_NAME, LOGIN_PATH
+from vvdemo.seed_auth import crear_token, COOKIE_NAME, LOGIN_PATH, usuario_desde_token
 
 
 @pytest.mark.django_db
@@ -52,24 +52,24 @@ def test_middleware_muestra_login(rf):
     contenido = response.content.decode()
     assert 'id="id_username"' in contenido
     assert 'id="id_password"' in contenido
-#
-#
-# @pytest.mark.django_db
-# def test_middleware_login_valido_publica_cookie(admin, rf):
-#     request = rf.post(
-#         LOGIN_PATH,
-#         {"username": "admin", "password": "clave-demo"},
-#     )
-#     request.user = AnonymousUser()
-#
-#     response = SeedAdminAuthMiddleware(
-#         lambda req: pytest.fail("El login no debe llegar a la vista")
-#     )(request)
-#
-#     assert response.status_code == 302
-#     assert response.url == "/"
-#     assert COOKIE_NAME in response.cookies
-#     assert usuario_desde_token(response.cookies[COOKIE_NAME].value) == admin
+
+
+@pytest.mark.django_db
+def test_middleware_login_valido_publica_cookie(admin, rf):
+    request = rf.post(
+        LOGIN_PATH,
+        {"username": "admin", "password": "clave-demo"},
+    )
+    request.user = AnonymousUser()
+
+    response = SeedAdminAuthMiddleware(
+        lambda req: pytest.fail("El login no debe llegar a la vista")
+    )(request)
+
+    assert response.status_code == 302
+    assert response.url == "/"
+    assert COOKIE_NAME in response.cookies
+    assert usuario_desde_token(response.cookies[COOKIE_NAME].value) == admin
 #
 #
 # @pytest.mark.django_db
