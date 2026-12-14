@@ -1,8 +1,9 @@
 import pytest
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.http import HttpResponse
 
-from vvdemo.middleware import SeedAdminAuthMiddleware
+from vvdemo.middleware import DemoAutoLoginMiddleware, SeedAdminAuthMiddleware
 from vvdemo.seed_auth import (
     crear_token,
     COOKIE_NAME,
@@ -10,6 +11,8 @@ from vvdemo.seed_auth import (
     LOGOUT_PATH,
     usuario_desde_token)
 
+
+User = get_user_model()
 
 
 @pytest.mark.django_db
@@ -107,21 +110,19 @@ def test_middleware_logout_elimina_cookie(admin, rf):
     assert response.status_code == 302
     assert response.url == "/"
     assert int(response.cookies[COOKIE_NAME]["max-age"]) == 0
-#
-#
-# @pytest.mark.django_db
-# def test_prioridad_sobre_autologin(admin, rf):
-#     User.objects.create_user(username="demo")
-#     valor = crear_token(admin)
-#     request = rf.get("/", HTTP_COOKIE=f"{COOKIE_NAME}={valor}")
-#     request.user = AnonymousUser()
-#
-#     cadena = SeedAdminAuthMiddleware(
-#         DemoAutoLoginMiddleware(lambda req: HttpResponse(req.user.username))
-#     )
-#     response = cadena(request)
-#
-#     assert response.content == b"admin"
-#     assert request.user == admin
-#
-#
+
+
+@pytest.mark.django_db
+def test_prioridad_sobre_autologin(admin, rf):
+    User.objects.create_user(username="demo")
+    valor = crear_token(admin)
+    request = rf.get("/", HTTP_COOKIE=f"{COOKIE_NAME}={valor}")
+    request.user = AnonymousUser()
+
+    cadena = SeedAdminAuthMiddleware(
+        DemoAutoLoginMiddleware(lambda req: HttpResponse(req.user.username))
+    )
+    response = cadena(request)
+
+    assert response.content == b"admin"
+    assert request.user == admin
