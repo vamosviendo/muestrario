@@ -1,6 +1,6 @@
 import pytest
 
-from tests.functional.helpers import login_seed_admin, logout_seed_admin
+from helpers import login_seed_admin, logout_seed_admin
 
 pytestmark = pytest.mark.usefixtures("demo_funcional")
 

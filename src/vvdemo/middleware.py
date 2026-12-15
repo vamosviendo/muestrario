@@ -328,6 +328,7 @@ class BannerMiddleware:
                 "banner_text": getattr(settings, "DEMO_BANNER_TEXT", "Demo efímera"),
                 "allow_reset": bool(getattr(settings, "DEMO_ALLOW_RESET", True)),
                 "reset_url": getattr(settings, "DEMO_RESET_PATH", "/__demo/reset/"),
+                "demo_seed_admin": bool(getattr(request, "demo_seed_admin", False)),
                 "seed_logout_url": LOGOUT_PATH,
             },
             request=request,
@@ -370,6 +371,9 @@ class SeedAdminAuthMiddleware:
         if usuario is not None:
             request.user = usuario
             request.demo_admin = usuario
+            request.demo_seed_admin = True
+        else:
+            request.demo_seed_admin = False
 
         return self.get_response(request)
 
