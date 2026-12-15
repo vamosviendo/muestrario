@@ -57,6 +57,9 @@ class SandboxMiddleware:
         if self._es_seed_path(request):
             return self.get_response(request)
 
+        if usuario_desde_request(request) is not None:
+            return self.get_response(request)
+
         sid = self._resolver_sid(request)
         manager = get_slot_manager()
 
