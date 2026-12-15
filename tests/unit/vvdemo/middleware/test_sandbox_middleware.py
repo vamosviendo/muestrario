@@ -346,3 +346,14 @@ def test_emite_setting_changed_para_media_root(rf, demo_settings):
     assert eventos_media[0][2] is True
     assert eventos_media[1][2] is False
     assert eventos_media[1][1] == original_media
+
+
+@pytest.mark.django_db
+def test_rutas_de_seed_no_adquieren_slot(rf, demo_settings, slots_root):
+    with override_settings(**demo_settings):
+        response = SandboxMiddleware(
+            lambda req: HttpResponse(req.path)
+        )(rf.get("/__seed/login/"))
+
+    assert response.status_code == 200
+    assert not slots_root.exists()

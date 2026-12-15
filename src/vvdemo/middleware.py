@@ -54,6 +54,9 @@ class SandboxMiddleware:
         if self._es_reset(request):
             return self._reset(request)
 
+        if self._es_seed_path(request):
+            return self.get_response(request)
+
         sid = self._resolver_sid(request)
         manager = get_slot_manager()
 
@@ -67,6 +70,13 @@ class SandboxMiddleware:
     def _es_reset(request):
         reset_path = getattr(settings, "DEMO_RESET_PATH", "/__demo_reset")
         return request.path == reset_path and request.method in ("GET", "HEAD")
+
+    @staticmethod
+    def _es_seed_path(request):
+        return (
+            request.path in (LOGIN_PATH, LOGOUT_PATH)
+            or request.path.startswith("/__seed/")
+        )
 
     @staticmethod
     def _sid_valido(sid):
