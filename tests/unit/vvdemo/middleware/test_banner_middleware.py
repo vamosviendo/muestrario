@@ -141,4 +141,19 @@ def test_ignora_respuestas_sin_content(rf, demo_settings):
     assert resultado is response
     assert not hasattr(resultado, "content")
 
-# TODO: Test en test_admin_block_middleware
+
+def test_admin_seed_muestra_banner_y_logout(rf, demo_settings):
+    request = rf.get("/")
+    request.demo_seed_admin = True
+
+    with override_settings(**demo_settings):
+        response = BannerMiddleware(
+            lambda req: HttpResponse(
+                "<html><body>Hola</body></html>",
+                content_type="text/html",
+            ),
+        )(request)
+
+    assert b'id="id_demo_banner"' in response.content
+    assert b'id="id_demo_admin_banner"' in response.content
+    assert b'id="id_link_seed_logout"' in response.content

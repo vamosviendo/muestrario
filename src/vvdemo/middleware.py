@@ -328,6 +328,7 @@ class BannerMiddleware:
                 "banner_text": getattr(settings, "DEMO_BANNER_TEXT", "Demo efímera"),
                 "allow_reset": bool(getattr(settings, "DEMO_ALLOW_RESET", True)),
                 "reset_url": getattr(settings, "DEMO_RESET_PATH", "/__demo/reset/"),
+                "seed_logout_url": LOGOUT_PATH,
             },
             request=request,
         ).encode(response.charset or "utf-8")
