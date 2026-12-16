@@ -1,0 +1,33 @@
+import datetime
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
+
+pytest.importorskip("wagtail")
+pytest.importorskip("blog")
+
+from blog.models import BlogIndexPage, BlogPage  # noqa: E402
+from wagtail.models import Site  # noqa: E402
+
+from vvdemo.models import SeedMarker  # noqa: E402
+
+
+@pytest.fixture
+def entorno_admin(monkeypatch):
+    clave = "clave-fragmento"
+    monkeypatch.setenv("SEED_ADMIN_USERNAME", "admin_fragmento")
+    monkeypatch.setenv("SEED_ADMIN_PASSWORD", clave)
+    return {"username": "admin_fragmento", "password": clave}
+
+
+@pytest.mark.django_db
+class TestSeedFragmento:
+    def test_crea_los_datos_de_la_demo(self, entorno_admin):
+        call_command("seed_fragmento")
+
+        assert Site.objects.filter(is_default_site=True).count() == 1
+        assert BlogIndexPage.objects.count() == 1
+        assert BlogPage.objects.live().count() == 3
+        assert SeedMarker.objects.filter(proyecto="fragmento").exists()

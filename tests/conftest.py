@@ -1,8 +1,4 @@
-from io import BytesIO
-
 import pytest
-from django.core.files.uploadedfile import SimpleUploadedFile
-from PIL import Image
 from selenium.webdriver.firefox.options import Options
 
 from tests.utils import crear_proyecto

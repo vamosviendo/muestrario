@@ -2,7 +2,7 @@ import uuid
 
 import pytest
 
-from helpers import (
+from tests.functional.helpers import (
     borrar_movimiento,
     crear_movimiento,
     elemento_por_texto,
