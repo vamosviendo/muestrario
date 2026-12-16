@@ -1,5 +1,6 @@
 import pytest
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.files.storage import FileSystemStorage
 from django.core.signals import setting_changed
 from django.db import connections
@@ -8,6 +9,7 @@ from django.test import RequestFactory, override_settings
 
 from vvdemo.conf import get_slot_manager
 from vvdemo.middleware import SandboxMiddleware
+from vvdemo.seed_auth import COOKIE_NAME, crear_token
 
 
 @pytest.fixture
@@ -346,3 +348,59 @@ def test_emite_setting_changed_para_media_root(rf, demo_settings):
     assert eventos_media[0][2] is True
     assert eventos_media[1][2] is False
     assert eventos_media[1][1] == original_media
+
+
+@pytest.mark.django_db
+def test_rutas_de_seed_no_adquieren_slot(rf, demo_settings, slots_root):
+    with override_settings(**demo_settings):
+        response = SandboxMiddleware(
+            lambda req: HttpResponse(req.path)
+        )(rf.get("/__seed/login/"))
+
+    assert response.status_code == 200
+    assert not slots_root.exists()
+
+
+@pytest.mark.django_db
+def test_cookie_de_admin_no_adquiere_slot(rf, demo_settings, slots_root):
+    admin = get_user_model().objects.create_superuser(
+        username="admin-seed",
+        email="admin@example.test",
+        password="clave-segura",
+    )
+    token = crear_token(admin)
+
+    with override_settings(**demo_settings):
+        response = SandboxMiddleware(
+            lambda req: HttpResponse(req.path)
+        )(rf.get("/", HTTP_COOKIE=f"{COOKIE_NAME}={token}"))
+
+    assert response.status_code == 200
+    assert not slots_root.exists()
+    assert "demo_sid" not in response.cookies
+
+
+@pytest.mark.django_db
+def test_admin_no_cambia_db_ni_media(rf, demo_settings):
+    admin = get_user_model().objects.create_superuser(
+        username="admin-seed",
+        email="admin@example.test",
+        password="clave-segura",
+    )
+    token = crear_token(admin)
+    db_original = connections["default"].settings_dict["NAME"]
+    media_original = settings.MEDIA_ROOT
+    visto = {}
+
+    def get_response(request):
+        visto["db"] = connections["default"].settings_dict["NAME"]
+        visto["media"] = settings.MEDIA_ROOT
+        return HttpResponse("ok")
+
+    with override_settings(**demo_settings):
+        SandboxMiddleware(get_response)(
+            rf.get("/", HTTP_COOKIE=f"{COOKIE_NAME}={token}")
+        )
+
+    assert visto["db"] == db_original
+    assert visto["media"] == media_original

@@ -3,4 +3,10 @@
   {% if allow_reset and reset_url %}
     <a href="{{ reset_url }}" style="color:#fff;font-weight:700;text-decoration:underline">Reiniciar demo</a>
   {% endif %}
+  {% if demo_seed_admin %}
+    <span id="id_demo_admin_banner">
+      Sesión de administrador del seed.
+      <a id="id_link_seed_logout" href="{{ seed_logout_url }}" style="color:#fff;font-weight:700;text-decoration:underline">Salir</a>
+    </span>
+  {% endif %}
 </div>

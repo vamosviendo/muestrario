@@ -2,7 +2,7 @@ import uuid
 from contextlib import contextmanager
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
+from django.contrib.auth import authenticate, get_user_model
 from django.core.exceptions import SuspiciousFileOperation
 from django.core.signals import setting_changed
 from django.db import connections
@@ -13,11 +13,20 @@ from django.http.response import (
     HttpResponseNotAllowed,
     HttpResponseNotFound,
 )
+from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.views.static import serve
 
 from vvdemo.conf import get_slot_manager
-from vvdemo.slots import SID_RE, SidInvalido, SlotNoDisponible, validar_sid
+from vvdemo.seed_auth import (
+    crear_token,
+    eliminar_cookie,
+    LOGIN_PATH,
+    LOGOUT_PATH,
+    publicar_cookie,
+    usuario_desde_request
+)
+from vvdemo.slots import SidInvalido, SlotNoDisponible, validar_sid
 
 
 class SandboxMiddleware:
@@ -45,6 +54,12 @@ class SandboxMiddleware:
         if self._es_reset(request):
             return self._reset(request)
 
+        if self._es_seed_path(request):
+            return self.get_response(request)
+
+        if usuario_desde_request(request) is not None:
+            return self.get_response(request)
+
         sid = self._resolver_sid(request)
         manager = get_slot_manager()
 
@@ -58,6 +73,13 @@ class SandboxMiddleware:
     def _es_reset(request):
         reset_path = getattr(settings, "DEMO_RESET_PATH", "/__demo_reset")
         return request.path == reset_path and request.method in ("GET", "HEAD")
+
+    @staticmethod
+    def _es_seed_path(request):
+        return (
+            request.path in (LOGIN_PATH, LOGOUT_PATH)
+            or request.path.startswith("/__seed/")
+        )
 
     @staticmethod
     def _sid_valido(sid):
@@ -306,6 +328,8 @@ class BannerMiddleware:
                 "banner_text": getattr(settings, "DEMO_BANNER_TEXT", "Demo efímera"),
                 "allow_reset": bool(getattr(settings, "DEMO_ALLOW_RESET", True)),
                 "reset_url": getattr(settings, "DEMO_RESET_PATH", "/__demo/reset/"),
+                "demo_seed_admin": bool(getattr(request, "demo_seed_admin", False)),
+                "seed_logout_url": LOGOUT_PATH,
             },
             request=request,
         ).encode(response.charset or "utf-8")
@@ -321,3 +345,59 @@ class BannerMiddleware:
         response["Content-Length"] = str(len(contenido))
 
         return response
+
+
+class SeedAdminAuthMiddleware:
+    """ Autentica como admin del seed mediante la cookie firmada.
+
+        Si la cookie contiene un token válido, asigna el usuario a
+        ``request.user`` y lo expone en ``request.demo_admin`` antes de
+        continuar la cadena. Si el token falta o es inválido, deja
+        ``request.user`` como está y no define ``request.demo_admin``.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path == LOGIN_PATH:
+            return self._login(request)
+
+        if request.path == LOGOUT_PATH:
+            return self._logout(request)
+
+        usuario = usuario_desde_request(request)
+
+        if usuario is not None:
+            request.user = usuario
+            request.demo_admin = usuario
+            request.demo_seed_admin = True
+        else:
+            request.demo_seed_admin = False
+
+        return self.get_response(request)
+
+    def _login(self, request):
+        if request.method == "POST":
+            usuario = authenticate(
+                request=request,
+                username=request.POST.get("username", ""),
+                password=request.POST.get("password", ""),
+            )
+
+            if usuario is not None and usuario.is_active:
+                return publicar_cookie(
+                    HttpResponseRedirect("/"),
+                    crear_token(usuario),
+                )
+
+            return render(
+                request,
+                "vvdemo/seed_login.html",
+                {"error_login": "Usuario o contraseña incorrectos."},
+            )
+
+        return render(request, "vvdemo/seed_login.html")
+
+    def _logout(self, request):
+        return eliminar_cookie(HttpResponseRedirect("/"))
