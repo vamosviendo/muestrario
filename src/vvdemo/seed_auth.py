@@ -18,6 +18,7 @@ def crear_token(usuario):
 def eliminar_cookie(response):
     domain = getattr(settings, "DEMO_COOKIE_DOMAIN", "") or None
     response.delete_cookie(nombre_cookie(), path="/", domain=domain)
+    return response
 
 
 def nombre_cookie():
@@ -35,6 +36,8 @@ def publicar_cookie(response, firma):
         path="/",
         max_age=_ttl(),
     )
+
+    return response
 
 
 def usuario_desde_token(firma):

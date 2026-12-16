@@ -1,5 +1,3 @@
-import pytest
-from django.contrib.auth import get_user_model
 from django.core import signing
 from django.http import HttpResponse
 
@@ -112,6 +110,14 @@ class TestPublicarCookie:
 
         assert response.cookies[COOKIE_NAME].value == token
 
+    def test_devuelve_response_modificada(self, admin):
+        response = HttpResponse("ok")
+        token = crear_token(admin)
+        respuesta = publicar_cookie(response, token)
+
+        assert type(respuesta) == HttpResponse
+        assert respuesta.cookies[COOKIE_NAME].value == token
+
 
 class TestEliminarCookie:
 
@@ -138,6 +144,21 @@ class TestEliminarCookie:
         assert cookie["expires"] == "Thu, 01 Jan 1970 00:00:00 GMT"
         assert cookie["domain"] == "example.test"
         assert cookie["path"] == "/"
+
+    def test_devuelve_response_con_cookie_eliminada(self, settings):
+        settings.DEMO_COOKIE_DOMAIN = "example.test"
+        response = HttpResponse("ok")
+
+        respuesta = eliminar_cookie(response)
+        assert type(respuesta) == HttpResponse
+
+        cookie = respuesta.cookies[COOKIE_NAME]
+        assert cookie.value == ""
+        assert int(cookie["max-age"]) == 0
+        assert cookie["expires"] == "Thu, 01 Jan 1970 00:00:00 GMT"
+        assert cookie["domain"] == "example.test"
+        assert cookie["path"] == "/"
+
 #
 #
 # def test_login_y_logout_estan_declaradas_en_el_middleware():
