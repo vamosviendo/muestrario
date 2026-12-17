@@ -8,7 +8,7 @@ from django.core.management.base import CommandError
 pytest.importorskip("wagtail")
 pytest.importorskip("blog")
 
-from blog.models import BlogIndexPage, BlogPage  # noqa: E402
+from blog.models import BlogIndexPage, BlogPage, BlogPageTag  # noqa: E402
 from wagtail.models import Site  # noqa: E402
 
 from vvdemo.models import SeedMarker  # noqa: E402
@@ -47,3 +47,33 @@ class TestSeedFragmento:
         assert BlogIndexPage.objects.count() == 1
         assert BlogPage.objects.live().count() == 3
         assert SeedMarker.objects.filter(proyecto="fragmento").count() == 1
+
+    def test_reset_reconstruye_la_demo(self, entorno_admin):
+        call_command("seed_fragmento")
+        blog = BlogIndexPage.objects.first()
+        extra = BlogPage(
+            title="Extra",
+            slug="extra",
+            date=datetime.date.today(),
+            intro="Extra",
+        )
+        blog.add_child(instance=extra)
+        extra.save_revision().publish()
+        extra.tags.add("tag-extra")
+        extra.save()
+        assert BlogPageTag.objects.filter(tag__name="tag-extra").exists()
+
+        call_command("seed_fragmento", "--reset")
+
+        assert not BlogPage.objects.filter(slug="extra").exists()
+        assert not BlogPageTag.objects.filter(tag__name="tag-extra").exists()
+        assert BlogIndexPage.objects.count() == 1
+        assert BlogPage.objects.live().count() == 3
+        assert SeedMarker.objects.filter(proyecto="fragmento").count() == 1
+
+    def test_exige_credenciales_de_admin(self, monkeypatch):
+        monkeypatch.delenv("SEED_ADMIN_USERNAME", raising=False)
+        monkeypatch.delenv("SEED_ADMIN_PASSWORD", raising=False)
+
+        with pytest.raises(CommandError):
+            call_command("seed_fragmento")

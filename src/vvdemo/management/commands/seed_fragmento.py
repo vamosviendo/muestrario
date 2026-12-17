@@ -5,52 +5,42 @@ from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
 from vvdemo.models import SeedMarker
+from blog.models import BlogIndexPage, BlogPage
 
 
 class Command(BaseCommand):
     help = "Carga la demo de fragmento de forma no destructiva."
 
-    def handle(self, *args, **options):
-        self._crear_admin()
-        self._crear_visitante()
-
-        call_command("init_site")   # Crea BlogIndexPage y apunta al Site default
-
-        BlogIndexPage = apps.get_model("blog", "BlogIndexPage")
-        BlogPage = apps.get_model("blog", "BlogPage")
-        blog = BlogIndexPage.objects.first()
-        hoy = datetime.date.today()
-
-        for titulo, slug, intro, dias in (
-            ("Primer fragmento", "primer-fragmento", "Una primera nota de la demo.", 0),
-            ("Segundo fragmento", "segundo-fragmento", "Otra nota para mostrar la navegación.", 1),
-            ("Tercer fragmento", "tercer-fragmento", "Un cierre para la muestra.", 2),
-        ):
-            if BlogPage.objects.filter(slug=slug).exists():
-                continue
-            post = BlogPage(
-                title=titulo,
-                slug=slug,
-                date=hoy - datetime.timedelta(days=dias),
-                intro=intro,
-                body=f"<p>Contenido de {titulo.lower()}.</p>",
-            )
-            blog.add_child(instance=post)
-            post.save_revision().publish()
-
-        SeedMarker.objects.update_or_create(
-            proyecto="fragmento",
-            defaults={"version": "1"},
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--reset",
+            action="store_true",
+            help="Elimina los datos de la demo y los vuelve a crear"
         )
 
-    def _crear_admin(self):
-        username = os.environ.get("SEED_ADMIN_USERNAME", "").strip()
-        password = os.environ.get("SEED_ADMIN_PASSWORD")
-        email = os.environ.get("SEED_ADMIN_EMAIL", "").strip()
+    def handle(self, *args, **options):
+        username, clave, email = self._credenciales()
+        with transaction.atomic():
+            if options["reset"]:
+                self._reset()
+            self._crear_admin(username, clave, email)
+            self._crear_visitante()
+            self._sembrar()
 
+    def _credenciales(self):
+        username = os.getenv("SEED_ADMIN_USERNAME", "").strip()
+        clave = os.getenv("SEED_ADMIN_PASSWORD")
+        email = os.getenv("SEED_ADMIN_EMAIL", "").strip()
+
+        if not username or not clave:
+            raise CommandError("Se requieren las credenciales de admin")
+        return username, clave, email
+
+    def _crear_admin(self, username, password, email):
         if not username or not password:
             return
 
@@ -74,3 +64,38 @@ class Command(BaseCommand):
         if not visitante.is_active:
             visitante.is_active = True
             visitante.save(update_fields=["is_active"])
+
+    def _sembrar(self):
+        call_command("init_site")  # Crea BlogIndexPage y apunta al Site default
+
+        BlogIndexPage = apps.get_model("blog", "BlogIndexPage")
+        BlogPage = apps.get_model("blog", "BlogPage")
+        blog = BlogIndexPage.objects.first()
+        hoy = datetime.date.today()
+
+        for titulo, slug, intro, dias in (
+                ("Primer fragmento", "primer-fragmento", "Una primera nota de la demo.", 0),
+                ("Segundo fragmento", "segundo-fragmento", "Otra nota para mostrar la navegación.", 1),
+                ("Tercer fragmento", "tercer-fragmento", "Un cierre para la muestra.", 2),
+        ):
+            if BlogPage.objects.filter(slug=slug).exists():
+                continue
+            post = BlogPage(
+                title=titulo,
+                slug=slug,
+                date=hoy - datetime.timedelta(days=dias),
+                intro=intro,
+                body=f"<p>Contenido de {titulo.lower()}.</p>",
+            )
+            blog.add_child(instance=post)
+            post.save_revision().publish()
+
+        SeedMarker.objects.update_or_create(
+            proyecto="fragmento",
+            defaults={"version": "1"},
+        )
+
+    def _reset(self):
+        SeedMarker.objects.filter(proyecto="fragmento").delete()
+        BlogPage.objects.all().delete()
+        BlogIndexPage.objects.all().delete()
