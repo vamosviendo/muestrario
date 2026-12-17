@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from taggit.models import Tag
 
 from vvdemo.models import SeedMarker
 from blog.models import BlogIndexPage, BlogPage
@@ -99,3 +100,4 @@ class Command(BaseCommand):
         SeedMarker.objects.filter(proyecto="fragmento").delete()
         BlogPage.objects.all().delete()
         BlogIndexPage.objects.all().delete()
+        Tag.objects.filter(blog_blogpagetag_items__isnull=True).delete()

@@ -9,6 +9,7 @@ pytest.importorskip("wagtail")
 pytest.importorskip("blog")
 
 from blog.models import BlogIndexPage, BlogPage, BlogPageTag  # noqa: E402
+from taggit.models import Tag
 from wagtail.models import Site  # noqa: E402
 
 from vvdemo.models import SeedMarker  # noqa: E402
@@ -67,6 +68,10 @@ class TestSeedFragmento:
 
         assert not BlogPage.objects.filter(slug="extra").exists()
         assert not BlogPageTag.objects.filter(tag__name="tag-extra").exists()
+        assert not Tag.objects.filter(
+            name="tag-extra",
+            blog_blogpagetag_items__isnull=True,
+        ).exists()
         assert BlogIndexPage.objects.count() == 1
         assert BlogPage.objects.live().count() == 3
         assert SeedMarker.objects.filter(proyecto="fragmento").count() == 1
