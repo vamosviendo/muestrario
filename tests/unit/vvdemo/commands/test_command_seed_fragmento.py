@@ -31,3 +31,13 @@ class TestSeedFragmento:
         assert BlogIndexPage.objects.count() == 1
         assert BlogPage.objects.live().count() == 3
         assert SeedMarker.objects.filter(proyecto="fragmento").exists()
+
+    def test_crea_el_admin_y_el_visitante(self, entorno_admin):
+        call_command("seed_fragmento")
+
+        admin = get_user_model().objects.get(username=entorno_admin["username"])
+        assert admin.check_password(entorno_admin["password"])
+        assert admin.is_staff
+        assert get_user_model().objects.filter(username="demo").exists()
+
+    
