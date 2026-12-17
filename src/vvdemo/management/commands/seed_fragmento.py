@@ -55,7 +55,10 @@ class Command(BaseCommand):
             return
 
         Usuario = get_user_model()
-        admin = Usuario.objects.create(username=username, email=email)
+        admin, _ = Usuario.objects.get_or_create(
+            username=username,
+            defaults={"email": email},
+        )
         admin.email = email or admin.email
         admin.is_active = True
         admin.is_staff = True
@@ -66,7 +69,7 @@ class Command(BaseCommand):
     def _crear_visitante(self):
         Usuario = get_user_model()
         username = getattr(settings, "DEMO_USERNAME", "demo")
-        visitante = Usuario.objects.create(username=username)
+        visitante, _ = Usuario.objects.get_or_create(username=username)
 
         if not visitante.is_active:
             visitante.is_active = True

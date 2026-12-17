@@ -40,4 +40,10 @@ class TestSeedFragmento:
         assert admin.is_staff
         assert get_user_model().objects.filter(username="demo").exists()
 
-    
+    def test_es_idempotente(self, entorno_admin):
+        call_command("seed_fragmento")
+        call_command("seed_fragmento")
+
+        assert BlogIndexPage.objects.count() == 1
+        assert BlogPage.objects.live().count() == 3
+        assert SeedMarker.objects.filter(proyecto="fragmento").count() == 1
