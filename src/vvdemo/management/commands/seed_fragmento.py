@@ -8,6 +8,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from taggit.models import Tag
+from wagtail.models import Page
 
 from vvdemo.models import SeedMarker
 from blog.models import BlogIndexPage, BlogPage
@@ -71,7 +72,10 @@ class Command(BaseCommand):
             visitante.save(update_fields=["is_active"])
 
     def _sembrar(self):
-        call_command("init_site")  # Crea BlogIndexPage y apunta al Site default
+        if SeedMarker.objects.filter(proyecto="fragmento").exists():
+            return
+
+        call_command("init_site", verbosity=0)  # Crea BlogIndexPage y apunta al Site default
 
         BlogIndexPage = apps.get_model("blog", "BlogIndexPage")
         BlogPage = apps.get_model("blog", "BlogPage")

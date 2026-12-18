@@ -88,3 +88,13 @@ class TestSeedFragmento:
 
         with pytest.raises(CommandError):
             call_command("seed_fragmento")
+
+    def test_segunda_corrida_no_recrea_lo_borrado_por_el_admin(self, entorno_admin):
+        call_command("seed_fragmento")
+        BlogPage.objects.filter(slug="primer-fragmento").delete()
+
+        call_command("seed_fragmento")
+
+        assert not BlogPage.objects.filter(slug="primer-fragmento").exists()
+        assert BlogPage.objects.live().count() == 2
+        assert SeedMarker.objects.filter(proyecto="fragmento").count() == 1
