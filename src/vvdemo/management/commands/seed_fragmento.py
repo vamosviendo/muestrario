@@ -89,6 +89,7 @@ class Command(BaseCommand):
                 body=f"<p>Contenido de {titulo.lower()}.</p>",
             )
             blog.add_child(instance=post)
+            post.tags.add("demo", "fragmento")
             post.save_revision().publish()
 
         SeedMarker.objects.update_or_create(

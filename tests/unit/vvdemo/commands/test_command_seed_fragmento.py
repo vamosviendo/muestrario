@@ -31,6 +31,8 @@ class TestSeedFragmento:
         assert Site.objects.filter(is_default_site=True).count() == 1
         assert BlogIndexPage.objects.count() == 1
         assert BlogPage.objects.live().count() == 3
+        for post in BlogPage.objects.live().public():
+            assert post.tags.count() >= 1
         assert SeedMarker.objects.filter(proyecto="fragmento").exists()
 
     def test_crea_el_admin_y_el_visitante(self, entorno_admin):
