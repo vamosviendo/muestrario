@@ -41,7 +41,11 @@ class TestSeedFragmento:
         admin = get_user_model().objects.get(username=entorno_admin["username"])
         assert admin.check_password(entorno_admin["password"])
         assert admin.is_staff
-        assert get_user_model().objects.filter(username="demo").exists()
+
+        visitante = get_user_model().objects.get(username="demo")
+        assert not visitante.has_usable_password()
+        assert not visitante.is_staff
+        assert not visitante.is_superuser
 
     def test_es_idempotente(self, entorno_admin):
         call_command("seed_fragmento")

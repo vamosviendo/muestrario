@@ -60,7 +60,11 @@ class Command(BaseCommand):
     def _crear_visitante(self):
         Usuario = get_user_model()
         username = getattr(settings, "DEMO_USERNAME", "demo")
-        visitante, _ = Usuario.objects.get_or_create(username=username)
+        visitante, creado = Usuario.objects.get_or_create(username=username)
+
+        if creado:
+            visitante.set_unusable_password()
+            visitante.save(update_fields=["password"])
 
         if not visitante.is_active:
             visitante.is_active = True
