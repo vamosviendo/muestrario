@@ -77,9 +77,11 @@ class Command(BaseCommand):
 
         call_command("init_site", verbosity=0)  # Crea BlogIndexPage y apunta al Site default
 
-        BlogIndexPage = apps.get_model("blog", "BlogIndexPage")
-        BlogPage = apps.get_model("blog", "BlogPage")
-        blog = BlogIndexPage.objects.first()
+        root = Page.objects.filter(depth=1).first()
+        blog = BlogIndexPage.objects.child_of(root).first()
+        if blog is None:
+            raise CommandError("No se pudo crear la BlogIndexPage de la demo.")
+
         hoy = datetime.date.today()
 
         for titulo, slug, intro, dias in (

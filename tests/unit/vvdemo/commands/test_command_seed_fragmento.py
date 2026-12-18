@@ -98,3 +98,12 @@ class TestSeedFragmento:
         assert not BlogPage.objects.filter(slug="primer-fragmento").exists()
         assert BlogPage.objects.live().count() == 2
         assert SeedMarker.objects.filter(proyecto="fragmento").count() == 1
+
+    def test_falla_si_init_site_no_crea_el_blog(self, entorno_admin, monkeypatch):
+        monkeypatch.setattr(
+            "vvdemo.management.commands.seed_fragmento.call_command",
+            lambda *args, **kwargs: None,
+        )
+
+        with pytest.raises(CommandError):
+            call_command("seed_fragmento")
