@@ -1,4 +1,4 @@
-import datetime
+from datetime import timedelta
 import os
 
 from django.conf import settings
@@ -7,6 +7,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import QuerySet
+from django.utils.timezone import localdate
 from taggit.models import Tag
 from wagtail.models import Page, Site
 
@@ -14,8 +15,10 @@ from vvdemo.models import SeedMarker
 from blog.models import BlogIndexPage, BlogPage
 
 
+VERSION = "1"
+
 class Command(BaseCommand):
-    help = "Carga la demo de fragmento de forma no destructiva."
+    help = "Carga la demo de fragmento de forma idempotente"
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -35,11 +38,14 @@ class Command(BaseCommand):
 
     def _credenciales(self):
         username = os.getenv("SEED_ADMIN_USERNAME", "").strip()
-        clave = os.getenv("SEED_ADMIN_PASSWORD")
+        clave = os.getenv("SEED_ADMIN_PASSWORD", "")
         email = os.getenv("SEED_ADMIN_EMAIL", "").strip()
 
         if not username or not clave:
-            raise CommandError("Se requieren las credenciales de admin")
+            raise CommandError(
+                "Defina SEED_ADMIN_USERNAME y SEED_ADMIN_PASSWORD para crear "
+                "el administrador del seed."
+            )
         return username, clave, email
 
     def _crear_admin(self, username, password, email):
@@ -82,7 +88,7 @@ class Command(BaseCommand):
         if blog is None:
             raise CommandError("No se pudo crear la BlogIndexPage de la demo.")
 
-        hoy = datetime.date.today()
+        hoy = localdate()
 
         for titulo, slug, intro, dias in (
                 ("Primer fragmento", "primer-fragmento", "Una primera nota de la demo.", 0),
@@ -94,7 +100,7 @@ class Command(BaseCommand):
             post = BlogPage(
                 title=titulo,
                 slug=slug,
-                date=hoy - datetime.timedelta(days=dias),
+                date=hoy - timedelta(days=dias),
                 intro=intro,
                 body=f"<p>Contenido de {titulo.lower()}.</p>",
             )
@@ -104,7 +110,7 @@ class Command(BaseCommand):
 
         SeedMarker.objects.update_or_create(
             proyecto="fragmento",
-            defaults={"version": "1"},
+            defaults={"version": VERSION},
         )
 
     def _reset(self):
