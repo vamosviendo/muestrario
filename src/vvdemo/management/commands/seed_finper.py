@@ -4,7 +4,6 @@ from datetime import timedelta
 from django.db import transaction
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
-from django.db.models import QuerySet
 from django.utils import timezone
 
 from diario.models import Moneda, Cotizacion, Titular, CuentaInteractiva, Movimiento, Dia, SaldoDiario, Cuenta
