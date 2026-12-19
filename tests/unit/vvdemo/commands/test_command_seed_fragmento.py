@@ -10,7 +10,7 @@ pytest.importorskip("blog")
 
 from blog.models import BlogIndexPage, BlogPage, BlogPageTag  # noqa: E402
 from taggit.models import Tag
-from wagtail.models import Site  # noqa: E402
+from wagtail.models import Page, Site  # noqa: E402
 
 from vvdemo.models import SeedMarker  # noqa: E402
 
@@ -70,6 +70,11 @@ class TestSeedFragmento:
         extra.save()
         assert BlogPageTag.objects.filter(tag__name="tag-extra").exists()
 
+        root = Page.objects.get(depth=1)
+        otra = Page(title="Otra", slug="otra")
+        root.add_child(instance=otra)
+        Site.objects.create(hostname="extra.test", root_page=root)
+
         call_command("seed_fragmento", "--reset")
 
         assert not BlogPage.objects.filter(slug="extra").exists()
@@ -78,6 +83,9 @@ class TestSeedFragmento:
             name="tag-extra",
             blog_blogpagetag_items__isnull=True,
         ).exists()
+        assert not Page.objects.filter(pk=otra.pk).exists()
+        assert not Site.objects.filter(hostname="extra.test").exists()
+        root.refresh_from_db()
         assert BlogIndexPage.objects.count() == 1
         assert BlogPage.objects.live().count() == 3
         assert SeedMarker.objects.filter(proyecto="fragmento").count() == 1

@@ -1,14 +1,14 @@
 import datetime
 import os
 
-from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import QuerySet
 from taggit.models import Tag
-from wagtail.models import Page
+from wagtail.models import Page, Site
 
 from vvdemo.models import SeedMarker
 from blog.models import BlogIndexPage, BlogPage
@@ -108,7 +108,8 @@ class Command(BaseCommand):
         )
 
     def _reset(self):
-        SeedMarker.objects.filter(proyecto="fragmento").delete()
-        BlogPage.objects.all().delete()
-        BlogIndexPage.objects.all().delete()
+        QuerySet.delete(Site.objects.all())
+        QuerySet.delete(Page.objects.filter(depth__gt=1))
+        Page.objects.filter(depth=1).update(numchild=0)
+        QuerySet.delete(SeedMarker.objects.filter(proyecto="fragmento"))
         Tag.objects.filter(blog_blogpagetag_items__isnull=True).delete()
