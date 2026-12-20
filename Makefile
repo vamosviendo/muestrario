@@ -12,10 +12,23 @@ test-server:
 
 # Testeo y deploy
 
+PYTEST := ./.venv/bin/pytest
 
-test:
-		./.venv/bin/pytest tests
+.PHONY: test test-unit test-functional
 
+test: test-unit test-functional
+
+test-unit:
+	$(PYTEST) tests/unit \
+		--ignore=tests/unit/vvdemo/commands/test_command_seed_finper.py \
+		--ignore=tests/unit/vvdemo/commands/test_command_seed_fragmento.py
+	$(PYTEST) tests/unit/vvdemo/commands/test_command_seed_finper.py \
+		--ds=tests.settings_finper
+	$(PYTEST) tests/unit/vvdemo/commands/test_command_seed_fragmento.py \
+		--ds=tests.settings_fragmento
+
+test-functional:
+	DEMO_FUNCTIONAL=1 $(PYTEST) tests/functional
 
 deploy:
 		bash infra/scripts/deploy.sh
