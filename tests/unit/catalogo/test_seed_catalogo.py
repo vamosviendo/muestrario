@@ -27,3 +27,13 @@ class TestSeedCatalogo:
         call_command("seed_catalogo")
         assert Proyecto.cantidad() == 3
         assert Captura.cantidad() == 3
+
+    def test_no_pisa_tecnologias_agregadas_por_admin(self):
+        call_command("seed_catalogo")
+        proyecto = Proyecto.objects.get(slug="finper")
+        extra = Tecnologia.objects.create(nombre="Extra", slug="extra")
+        proyecto.tecnologias.add(extra)
+
+        call_command("seed_catalogo")
+
+        assert extra in proyecto.tecnologias.all()

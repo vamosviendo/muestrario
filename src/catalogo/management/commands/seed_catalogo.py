@@ -81,8 +81,8 @@ class Command(BaseCommand):
                     "orden": datos["orden"],
                 },
             )
-            proyecto.tecnologias.set(
-                [tecnologias[slug] for slug in datos["tecnologias"]]
+            proyecto.tecnologias.add(
+                *[tecnologias[slug] for slug in datos["tecnologias"]]
             )
             self._crear_captura(proyecto, datos["color"])
             if creado:
