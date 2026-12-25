@@ -65,13 +65,23 @@ PROYECTOS = [
 class Command(BaseCommand):
     help = "Carga los proyectos del catálogo de forma idempotente."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--reset",
+            action="store_true",
+            help="Elimina datos del catálogo y tecnologías y los vuelve a crear"
+        )
+
     def handle(self, *args, **options):
+        if options["reset"]:
+            self._reset()
+
         tecnologias = self._crear_tecnologias()
 
         for datos in PROYECTOS:
             proyecto, creado = Proyecto.objects.get_or_create(
                 slug=datos["slug"],
-                defaults = {
+                defaults={
                     "nombre": datos["nombre"],
                     "resumen": datos["resumen"],
                     "descripcion": datos["descripcion"],
@@ -81,8 +91,8 @@ class Command(BaseCommand):
                     "orden": datos["orden"],
                 },
             )
-            proyecto.tecnologias.set(
-                [tecnologias[slug] for slug in datos["tecnologias"]]
+            proyecto.tecnologias.add(
+                *[tecnologias[slug] for slug in datos["tecnologias"]]
             )
             self._crear_captura(proyecto, datos["color"])
             if creado:
@@ -128,3 +138,7 @@ class Command(BaseCommand):
             save=False,
         )
         captura.save()
+
+    def _reset(self):
+        Proyecto.objects.all().delete()
+        Tecnologia.objects.all().delete()

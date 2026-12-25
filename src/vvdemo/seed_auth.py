@@ -55,6 +55,8 @@ def usuario_desde_token(firma):
 
     if not user.is_active:
         return None
+    if not user.is_superuser:
+        return None
 
     if not constant_time_compare(datos["password"], user.password):
         return None
@@ -69,4 +71,4 @@ def usuario_desde_request(request):
 
 
 def _ttl():
-    return int(getattr(settings, "DEMO_SEED_ADMIN_TTL_SECONDS", 60 * 60 * 24 * 7))
+    return int(getattr(settings, "DEMO_SEED_ADMIN_TTL_SECONDS", 8 * 60 * 60))

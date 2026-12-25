@@ -81,9 +81,14 @@ def crear_post(navegador, titulo):
     navegador.completar("id_intro", "Resumen creado por test funcional")
     _completar_body(navegador, "Texto creado por test funcional")
     navegador.completar("id_tags", "test, funcional")
-    navegador.encontrar_elemento(
+    boton = navegador.encontrar_elemento(
         'form[action="/posts/new/"] button[type="submit"]', By.CSS_SELECTOR
-    ).click()
+    )
+    navegador.execute_script(
+        "arguments[0].scrollIntoView({block: 'center', inline: 'nearest'});",
+        boton,
+    )
+    boton.click()
 
     navegador.assert_url("/")
     assert titulo in textos(
