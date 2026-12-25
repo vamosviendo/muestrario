@@ -28,6 +28,13 @@ DEMO_BANNER_TEXT = os.environ.get(
 )
 DEMO_ALLOW_RESET = True
 DEMO_USERNAME = os.environ.get("DEMO_USERNAME", "demo")
+DEMO_SEED_ADMIN_TTL_SECONDS = int(
+    os.environ.get("DEMO_SEED_ADMIN_TTL_SECONDS", 8 * 60 * 60)
+)
+DEMO_SEED_ADMIN_COOKIE_NAME = os.environ.get(
+    "DEMO_SEED_ADMIN_COOKIE_NAME", "demo_seed_admin"
+)
+
 
 DATABASES = {
     "default": {

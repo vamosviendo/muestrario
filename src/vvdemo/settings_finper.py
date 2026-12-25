@@ -26,6 +26,12 @@ DEMO_BANNER_TEXT = os.environ.get(
     "Demo efímera de finper. Los cambios se descartan al reiniciar.",
 )
 DEMO_ALLOW_RESET = True
+DEMO_SEED_ADMIN_TTL_SECONDS = int(
+    os.environ.get("DEMO_SEED_ADMIN_TTL_SECONDS", 8 * 60 * 60)
+)
+DEMO_SEED_ADMIN_COOKIE_NAME = os.environ.get(
+    "DEMO_SEED_ADMIN_COOKIE_NAME", "demo_seed_admin"
+)
 
 DATABASES["default"]["NAME"] = str(DEMO_SEED_DB)
 DATABASES["default"].setdefault("OPTIONS", {})["timeout"] = 20
