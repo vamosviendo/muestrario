@@ -97,3 +97,17 @@ class TestSeedFinper:
         assert Moneda.cantidad() == 0
         assert not SeedMarker.objects.exists()
         assert not get_user_model().objects.filter(username=entorno_admin["username"]).exists()
+
+    def test_segunda_corrida_preserva_ediciones_y_datos_ajenos(self, entorno_admin):
+        call_command("seed_finper")
+
+        movimiento = Movimiento.todes().first()
+        movimiento.concepto = "Concepto editable por admin"
+        movimiento.save()
+
+        Titular.crear(sk="extra", nombre="Titular extra", fecha_alta=date.today())
+
+        call_command("seed_finper")
+
+        assert Movimiento.tomar(pk=movimiento.pk).concepto == "Concepto editable por admin"
+        assert Titular.filtro(sk="extra").exists()
