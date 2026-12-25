@@ -11,10 +11,11 @@ User = get_user_model()
 
 @pytest.fixture
 def admin(db):
-    usuario = User.objects.create_user(username="admin")
-    usuario.set_password("clave-demo")
-    usuario.save()
-    return usuario
+    return User.objects.create_superuser(
+        username="admin",
+        email="admin@example.test",
+        password="clave-demo",
+    )
 
 
 @pytest.fixture

@@ -1,3 +1,5 @@
+import pytest
+from django.contrib.auth import get_user_model
 from django.core import signing
 from django.http import HttpResponse
 
@@ -50,6 +52,15 @@ class TestUsuarioDesdeToken:
         token = crear_token(admin)
         settings.DEMO_SEED_ADMIN_TTL_SECONDS = -1
         assert usuario_desde_token(token) is None
+
+    @pytest.mark.django_db
+    def test_token_de_usuario_no_superusuario_devuelve_none(self):
+        usuario = get_user_model().objects.create_user(
+            username="comun",
+            password="clave-comun",
+        )
+
+        assert usuario_desde_token(crear_token(usuario)) is None
 
 
 class TestUsuarioDesdeRequest:
