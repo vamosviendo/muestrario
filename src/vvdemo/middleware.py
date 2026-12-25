@@ -385,7 +385,7 @@ class SeedAdminAuthMiddleware:
                 password=request.POST.get("password", ""),
             )
 
-            if usuario is not None and usuario.is_active:
+            if usuario is not None and usuario.is_active and usuario.is_superuser:
                 return publicar_cookie(
                     HttpResponseRedirect("/"),
                     crear_token(usuario),
