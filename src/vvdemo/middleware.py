@@ -23,8 +23,9 @@ from vvdemo.seed_auth import (
     eliminar_cookie,
     LOGIN_PATH,
     LOGOUT_PATH,
+    nombre_cookie,
     publicar_cookie,
-    usuario_desde_request
+    usuario_desde_request,
 )
 from vvdemo.slots import SidInvalido, SlotNoDisponible, validar_sid
 
@@ -375,7 +376,12 @@ class SeedAdminAuthMiddleware:
         else:
             request.demo_seed_admin = False
 
-        return self.get_response(request)
+        response = self.get_response(request)
+
+        if usuario is None and nombre_cookie() in request.COOKIES:
+            response = eliminar_cookie(response)
+
+        return response
 
     def _login(self, request):
         if request.method == "POST":
@@ -385,7 +391,7 @@ class SeedAdminAuthMiddleware:
                 password=request.POST.get("password", ""),
             )
 
-            if usuario is not None and usuario.is_active:
+            if usuario is not None and usuario.is_active and usuario.is_superuser:
                 return publicar_cookie(
                     HttpResponseRedirect("/"),
                     crear_token(usuario),
