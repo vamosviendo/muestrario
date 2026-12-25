@@ -78,4 +78,23 @@ if [ "$code" != "405" ]; then
   exit 1
 fi
 
+# Verificar contenido sembrado en finper.
+finper_html="$(curl -fsS --max-time 5 \
+  -H "Host: finper.hernandotejedor.com.ar" "$URL")"
+for marca in id_link_mon_p id_link_mon_usd class_div_cuenta class_row_mov; do
+  grep -q "$marca" <<<"$finper_html" || {
+    echo "finper no contiene $marca" >&2
+    exit 1
+  }
+done
+
+# Verificar al menos tres posts sembrados en fragmento.
+fragmento_html="$(curl -fsS --max-time 5 \
+  -H "Host: fragmento.hernandotejedor.com.ar" "$URL")"
+posts="$(grep -o 'data-testid="post"' <<<"$fragmento_html" | wc -l || true)"
+[ "$posts" -ge 3 ] || {
+  echo "fragmento devolvió $posts posts; se esperaban al menos 3" >&2
+  exit 1
+}
+
 echo "Smoke test local OK."
