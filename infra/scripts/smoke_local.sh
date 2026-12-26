@@ -68,7 +68,7 @@ fi
 
 code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 3 \
   -H "Host: hernandotejedor.com.ar" \
-  "$URL/muestrario/" || true)"
+  "${URL}muestrario/" || true)"
 [ "$code" = "200" ] || { echo "Muestrario devolvió $code" >&2; exit 1; }
 
 code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 3 \

@@ -79,7 +79,8 @@ services:
       - sh
       - -c
       - |
-        python manage.py migrate --noinput
+        python manage.py migrate --noinput &&
+        python manage.py seed_finper &&
         exec gunicorn --bind :8004 --workers 2 --timeout 60 finper.wsgi:application
     healthcheck:
       test: [ "CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8004), 2); s.close()\"" ]
@@ -139,7 +140,8 @@ services:
       - sh
       - -c
       - |
-        python manage.py migrate --noinput
+        python manage.py migrate --noinput &&
+        python manage.py seed_fragmento &&
         exec gunicorn --bind :8005 --workers 2 --timeout 60 escritor.wsgi:application
     healthcheck:
       test: [ "CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1', 8005), 2); s.close()\"" ]
