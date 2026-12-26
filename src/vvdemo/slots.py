@@ -48,6 +48,25 @@ class _LockOcupado(RuntimeError):
     pass
 
 
+@contextmanager
+def bloqueo_seed(seed_db):
+    """Serializa la copia del seed con las escrituras del comando de seed."""
+    seed_db = Path(seed_db)
+    lock_path = seed_db.parent / ".seed.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        except OSError:
+            pass
+        os.close(fd)
+
+
 @dataclass(frozen=True)
 class Slot:
     """ Instantánea inmutable del estado de un slot, leída de ``meta.json``.
@@ -244,18 +263,22 @@ class SlotManager:
         # return Slot(sid=sid, root=self.root, created_at=float(ahora), last_seen=float(ahora))
 
     def _copiar_db(self, destino):
-        if not self.seed_db.is_file():
-            raise FileNotFoundError(
-                f"No existe la base de datos semilla: {self.seed_db}"
-            )
+        with bloqueo_seed(self.seed_db):
+            if not self.seed_db.is_file():
+                raise FileNotFoundError(
+                    f"No existe la base de datos semilla: {self.seed_db}"
+                )
 
-        shutil.copy2(self.seed_db, destino)
-        # Los sidecars de SQLite viajan con la base para no perder
-        # transacciones pendientes.
-        for sufijo in ("-wal", "-shm", "-journal"):
-            origen = self.seed_db.with_name(f"{self.seed_db.name}{sufijo}")
-            if origen.exists():
-                shutil.copy2(origen, destino.with_name(f"{destino.name}{sufijo}"))
+            shutil.copy2(self.seed_db, destino)
+            # Los sidecars de SQLite viajan con la base para no perder
+            # transacciones pendientes.
+            for sufijo in ("-wal", "-shm", "-journal"):
+                origen = self.seed_db.with_name(f"{self.seed_db.name}{sufijo}")
+                if origen.exists():
+                    shutil.copy2(
+                        origen,
+                        destino.with_name(f"{destino.name}{sufijo}")
+                    )
 
     def _copiar_media(self, destino):
         if self.seed_media.is_dir():
