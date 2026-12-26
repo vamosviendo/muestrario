@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from datetime import date
 
 import pytest
@@ -8,7 +9,7 @@ from django.core.management.base import CommandError
 pytest.importorskip("diario")
 
 from diario.models import Cotizacion, Cuenta, Moneda, Movimiento, Titular  # noqa: E402
-
+from vvdemo.management.commands import seed_finper as seed_finper_module    # noqa: E402
 from vvdemo.management.commands.seed_finper import Command  # noqa: E402
 from vvdemo.models import SeedMarker  # noqa: E402
 
@@ -111,3 +112,25 @@ class TestSeedFinper:
 
         assert Movimiento.tomar(pk=movimiento.pk).concepto == "Concepto editable por admin"
         assert Titular.filtro(sk="extra").exists()
+
+    def test_toma_el_bloqueo_del_seed(self, entorno_admin, monkeypatch):
+        eventos = []
+
+        @contextmanager
+        def bloqueo_falso():
+            eventos.append("bloquea")
+            yield
+            eventos.append("libera")
+
+        original = Command._sembrar
+
+        def sembrar(self):
+            eventos.append("sembrar")
+            original(self)
+
+        monkeypatch.setattr(seed_finper_module, "bloqueo_seed_actual", bloqueo_falso)
+        monkeypatch.setattr(Command, "_sembrar", sembrar)
+
+        call_command("seed_finper")
+
+        assert eventos == ["bloquea", "sembrar", "libera"]

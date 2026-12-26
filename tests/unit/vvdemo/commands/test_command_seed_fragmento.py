@@ -1,9 +1,13 @@
 import datetime
+from contextlib import contextmanager
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
+
+from vvdemo.management.commands.seed_fragmento import Command
+from vvdemo.management.commands import seed_fragmento as seed_fragmento_module
 
 pytest.importorskip("wagtail")
 pytest.importorskip("blog")
@@ -115,3 +119,26 @@ class TestSeedFragmento:
 
         with pytest.raises(CommandError):
             call_command("seed_fragmento")
+
+
+    def test_toma_el_bloqueo_del_seed(self, entorno_admin, monkeypatch):
+        eventos = []
+
+        @contextmanager
+        def bloqueo_falso():
+            eventos.append("bloquea")
+            yield
+            eventos.append("libera")
+
+        original = Command._sembrar
+
+        def sembrar(self):
+            eventos.append("sembrar")
+            original(self)
+
+        monkeypatch.setattr(seed_fragmento_module, "bloqueo_seed_actual", bloqueo_falso)
+        monkeypatch.setattr(Command, "_sembrar", sembrar)
+
+        call_command("seed_fragmento")
+
+        assert eventos == ["bloquea", "sembrar", "libera"]

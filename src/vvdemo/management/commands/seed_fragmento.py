@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from datetime import timedelta
 import os
 
@@ -17,6 +18,11 @@ from blog.models import BlogIndexPage, BlogPage
 
 VERSION = "1"
 
+@contextmanager
+def bloqueo_seed_actual():
+    yield
+
+
 class Command(BaseCommand):
     help = "Carga la demo de fragmento de forma idempotente"
 
@@ -28,13 +34,14 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        username, clave, email = self._credenciales()
-        with transaction.atomic():
-            if options["reset"]:
-                self._reset()
-            self._crear_admin(username, clave, email)
-            self._crear_visitante()
-            self._sembrar()
+        with bloqueo_seed_actual():
+            username, clave, email = self._credenciales()
+            with transaction.atomic():
+                if options["reset"]:
+                    self._reset()
+                self._crear_admin(username, clave, email)
+                self._crear_visitante()
+                self._sembrar()
 
     def _credenciales(self):
         username = os.getenv("SEED_ADMIN_USERNAME", "").strip()

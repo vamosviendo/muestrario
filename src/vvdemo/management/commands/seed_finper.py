@@ -1,4 +1,5 @@
 import os
+from contextlib import contextmanager
 from datetime import timedelta
 
 from django.db import transaction
@@ -13,6 +14,10 @@ from vvdemo.models import SeedMarker
 VERSION = "1"
 
 
+@contextmanager
+def bloqueo_seed_actual():
+    yield
+
 class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument(
@@ -22,13 +27,14 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        username, clave, email = self._credenciales()
+        with bloqueo_seed_actual():
+            username, clave, email = self._credenciales()
 
-        with transaction.atomic():
-            if options["reset"]:
-                self._reset()
-            self._crear_admin(username, clave, email)
-            self._sembrar()
+            with transaction.atomic():
+                if options["reset"]:
+                    self._reset()
+                self._crear_admin(username, clave, email)
+                self._sembrar()
 
     def _credenciales(self):
         username = os.getenv("SEED_ADMIN_USERNAME", "").strip()
