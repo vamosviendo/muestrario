@@ -1,8 +1,11 @@
+from contextlib import contextmanager
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.http import HttpResponse
 
+import vvdemo.middleware as middleware_module
 from vvdemo.middleware import DemoAutoLoginMiddleware, SeedAdminAuthMiddleware
 from vvdemo.seed_auth import (
     crear_token,
@@ -165,3 +168,47 @@ def test_middleware_elimina_cookie_expirada(admin, rf, settings):
 
     assert response.status_code == 200
     assert int(response.cookies[COOKIE_NAME]["max-age"]) == 0
+
+
+def test_middleware_bloquea_seed_para_admin(admin, rf, monkeypatch):
+    request = rf.get("/", HTTP_COOKIE=f"{COOKIE_NAME}={crear_token(admin)}")
+    request.user = AnonymousUser()
+    eventos = []
+
+    @contextmanager
+    def bloqueo_falso():
+        eventos.append("bloquea")
+        yield
+        eventos.append("libera")
+
+    monkeypatch.setattr(middleware_module, "bloqueo_seed_actual", bloqueo_falso)
+
+    def get_response(req):
+        eventos.append("vista")
+        return HttpResponse("ok")
+
+    response = SeedAdminAuthMiddleware(get_response)(request)
+
+    assert response.status_code == 200
+    assert eventos == ["bloquea", "vista", "libera"]
+
+
+def test_middleware_no_bloquea_seed_para_visitante(rf, monkeypatch):
+    eventos = []
+
+    @contextmanager
+    def bloqueo_falso():
+        eventos.append("bloquea")
+        yield
+
+    monkeypatch.setattr(middleware_module, "bloqueo_seed_actual", bloqueo_falso)
+    request = rf.get("/")
+    request.user = AnonymousUser()
+
+    def get_response(req):
+        eventos.append("vista")
+        return HttpResponse("ok")
+
+    SeedAdminAuthMiddleware(get_response)(request)
+
+    assert eventos == ["vista"]

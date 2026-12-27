@@ -17,7 +17,7 @@ from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.views.static import serve
 
-from vvdemo.conf import get_slot_manager
+from vvdemo.conf import bloqueo_seed_actual, get_slot_manager
 from vvdemo.seed_auth import (
     crear_token,
     eliminar_cookie,
@@ -373,10 +373,11 @@ class SeedAdminAuthMiddleware:
             request.user = usuario
             request.demo_admin = usuario
             request.demo_seed_admin = True
+            with bloqueo_seed_actual():
+                response = self.get_response(request)
         else:
             request.demo_seed_admin = False
-
-        response = self.get_response(request)
+            response = self.get_response(request)
 
         if usuario is None and nombre_cookie() in request.COOKIES:
             response = eliminar_cookie(response)
