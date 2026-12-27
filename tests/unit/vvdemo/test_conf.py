@@ -25,7 +25,6 @@ def test_get_slot_manager_usa_settings(tmp_path):
     assert manager.locks_dir == tmp_path / "slots" / ".locks"
 
 
-# NUEVO: bloquear usa el archivo de la DB de la conexión actual
 def test_bloqueo_seed_actual_bloquea_la_base_de_la_conexion(tmp_path, monkeypatch):
     seed_db = tmp_path / "db.sqlite3"
     eventos = []
@@ -49,7 +48,6 @@ def test_bloqueo_seed_actual_bloquea_la_base_de_la_conexion(tmp_path, monkeypatc
     ]
 
 
-# NUEVO: las bases SQLite en memoria o URI no tienen archivo que bloquear
 @pytest.mark.parametrize(
     "nombre",
     [None, "", ":memory:", "file:memorydb_default?mode=memory&cache=shared"],

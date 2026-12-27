@@ -7,7 +7,9 @@ from django.test import override_settings
 from vvdemo.middleware import DemoAutoLoginMiddleware
 
 
-@pytest.mark.django_db
+pytestmark = pytest.mark.django_db
+
+
 def test_asigna_y_autentica_el_usuario_demo(rf):
     get_user_model().objects.create_user(username="demo", password="demo")
 
@@ -20,7 +22,6 @@ def test_asigna_y_autentica_el_usuario_demo(rf):
     assert request.user.backend == "django.contrib.auth.backends.ModelBackend"
 
 
-@pytest.mark.django_db
 def test_sin_usuario_demo_no_falla_y_deja_anonymous(rf):
     request = rf.get("/")
     request.user = AnonymousUser()
@@ -33,7 +34,6 @@ def test_sin_usuario_demo_no_falla_y_deja_anonymous(rf):
     assert not request.user.is_authenticated
 
 
-@pytest.mark.django_db
 def test_usuario_asignado_tiene_backend(rf):
     get_user_model().objects.create_user(username="demo")
 
@@ -45,7 +45,6 @@ def test_usuario_asignado_tiene_backend(rf):
     assert request.user.backend == "django.contrib.auth.backends.ModelBackend"
 
 
-@pytest.mark.django_db
 def test_no_reemplaza_usuario_autenticado(rf):
     get_user_model().objects.create_user(username="demo")
     otro = get_user_model().objects.create_user(username="otro")
@@ -61,7 +60,6 @@ def test_no_reemplaza_usuario_autenticado(rf):
     assert request.user == otro
 
 
-@pytest.mark.django_db
 def test_con_path_reset_no_autentica(rf):
     get_user_model().objects.create_user(username="demo")
 
@@ -77,7 +75,6 @@ def test_con_path_reset_no_autentica(rf):
     assert not request.user.is_authenticated
 
 
-@pytest.mark.django_db
 def test_usa_el_username_configurado(rf):
     get_user_model().objects.create_user(username="visitante")
 
@@ -93,7 +90,6 @@ def test_usa_el_username_configurado(rf):
     assert request.user.username == "visitante"
 
 
-@pytest.mark.django_db
 def test_auto_login_se_omite_en_reset(rf):
     get_user_model().objects.create_user(username="demo", password="demo")
 

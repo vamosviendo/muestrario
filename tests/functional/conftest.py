@@ -233,6 +233,22 @@ class DemoManager:
 
 
 @pytest.fixture(scope="session")
+def browser(live_server_url):
+    options = Options()
+    options.add_argument("--width=1280")
+    options.add_argument("--height=900")
+    sin_display = sys.platform.startswith("linux") and not os.environ.get("DISPLAY")
+    if os.environ.get("SELENIUM_HEADLESS") == "1" or sin_display:
+        options.add_argument("--headless")
+        options.add_argument("--no-sandbox")
+        options.add_argument("--disable-dev-shm-usage")
+    driver = MiFirefox(options=options, base_url=live_server_url)
+    driver.implicitly_wait(5)
+    yield driver
+    driver.quit()
+
+
+@pytest.fixture(scope="session")
 def demo_manager(tmp_path_factory):
     manager = DemoManager(tmp_path_factory)
     yield manager

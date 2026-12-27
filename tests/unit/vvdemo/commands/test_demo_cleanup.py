@@ -47,6 +47,7 @@ def test_invoca_cleanup_de_slots_manager_e_informa_cantidad(mocker, capsys, elim
     manager.cleanup.assert_called_once_with()
     assert capsys.readouterr().out.strip() == f"Slots eliminados: {len(eliminados)}"
 
+
 def test_demo_cleanup_elimina_slots_expirados(
         demo_manager, demo_settings, sid, reloj, capsys):
     with demo_manager.acquire(sid):

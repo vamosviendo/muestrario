@@ -1,25 +1,11 @@
 import pytest
-from selenium.webdriver.firefox.options import Options
 
 from tests.utils import crear_proyecto
-from vvdriver.driver import MiFirefox
 
 
 @pytest.fixture(scope="session")
 def live_server_url(live_server):
     return live_server.url
-
-
-@pytest.fixture(scope="session")
-def browser(live_server_url):
-    options = Options()
-    # options.add_argument("--headless")
-    options.add_argument("--width=1280")
-    options.add_argument("--height=900")
-    driver = MiFirefox(options=options, base_url=live_server_url)
-    driver.implicitly_wait(5)
-    yield driver
-    driver.quit()
 
 
 @pytest.fixture(autouse=True)

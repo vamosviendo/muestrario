@@ -14,9 +14,11 @@ test-server:
 
 PYTEST := ./.venv/bin/pytest
 
-.PHONY: test test-unit test-functional
+.PHONY: test test-headless test-unit test-functional test-functional-headless
 
 test: test-unit test-functional
+
+test-headless: test-unit test-functional-headless
 
 test-unit:
 	$(PYTEST) tests/unit \
@@ -29,6 +31,9 @@ test-unit:
 
 test-functional:
 	DEMO_FUNCTIONAL=1 $(PYTEST) tests/functional
+
+test-functional-headless:
+	DEMO_FUNCTIONAL=1 SELENIUM_HEADLESS=1 $(PYTEST) tests/functional
 
 deploy:
 		bash infra/scripts/deploy.sh
