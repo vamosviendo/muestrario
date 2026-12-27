@@ -1,6 +1,10 @@
-from django.conf import settings
+from contextlib import nullcontext
+from pathlib import Path
 
-from vvdemo.slots import SlotManager
+from django.conf import settings
+from django.db import connection
+
+from vvdemo.slots import SlotManager, bloqueo_seed
 
 
 def get_slot_manager():
@@ -11,3 +15,11 @@ def get_slot_manager():
         ttl=settings.DEMO_TTL_SECONDS,
         max_slots=settings.DEMO_MAX_SLOTS,
     )
+
+
+def bloqueo_seed_actual():
+    """Bloquea la base semilla de la conexión actual.
+
+    Las bases SQLite en memoria (tests) no tienen archivo que bloquear.
+    """
+    return bloqueo_seed(Path(connection.settings_dict.get("NAME")))

@@ -1,5 +1,9 @@
+from contextlib import contextmanager
+
+import pytest
 from django.test import override_settings
 
+from vvdemo import conf as conf_module
 from vvdemo.conf import get_slot_manager
 
 
@@ -19,3 +23,27 @@ def test_get_slot_manager_usa_settings(tmp_path):
     assert manager.ttl == 123
     assert manager.max_slots == 7
     assert manager.locks_dir == tmp_path / "slots" / ".locks"
+
+
+# NUEVO: bloquear usa el archivo de la DB de la conexión actual
+def test_bloqueo_seed_actual_bloquea_la_base_de_la_conexion(tmp_path, monkeypatch):
+    seed_db = tmp_path / "db.sqlite3"
+    eventos = []
+
+    @contextmanager
+    def bloqueo_falso(db):
+        eventos.append(("bloquea", db))
+        yield
+        eventos.append(("libera", db))
+
+    monkeypatch.setattr(conf_module, "bloqueo_seed", bloqueo_falso)
+    monkeypatch.setitem(conf_module.connection.settings_dict, "NAME", str(seed_db))
+
+    with conf_module.bloqueo_seed_actual():
+        eventos.append("dentro")
+
+    assert eventos == [
+        ("bloquea", seed_db),
+        "dentro",
+        ("libera", seed_db),
+    ]
