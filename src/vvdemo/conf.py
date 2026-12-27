@@ -22,4 +22,7 @@ def bloqueo_seed_actual():
 
     Las bases SQLite en memoria (tests) no tienen archivo que bloquear.
     """
-    return bloqueo_seed(Path(connection.settings_dict.get("NAME")))
+    nombre = connection.settings_dict.get("NAME")
+    if not nombre or nombre == ":memory:" or str(nombre).startswith("file:"):
+        return nullcontext()
+    return bloqueo_seed(Path(nombre))

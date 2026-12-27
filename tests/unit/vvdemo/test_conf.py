@@ -47,3 +47,25 @@ def test_bloqueo_seed_actual_bloquea_la_base_de_la_conexion(tmp_path, monkeypatc
         "dentro",
         ("libera", seed_db),
     ]
+
+
+# NUEVO: las bases SQLite en memoria o URI no tienen archivo que bloquear
+@pytest.mark.parametrize(
+    "nombre",
+    [None, "", ":memory:", "file:memorydb_default?mode=memory&cache=shared"],
+)
+def test_bloqueo_seed_actual_no_bloquea_bases_sin_archivo(nombre, monkeypatch):
+    llamados = []
+
+    @contextmanager
+    def bloqueo_espia(db):
+        llamados.append(db)
+        yield
+
+    monkeypatch.setattr(conf_module, "bloqueo_seed", bloqueo_espia)
+    monkeypatch.setitem(conf_module.connection.settings_dict, "NAME", nombre)
+
+    with conf_module.bloqueo_seed_actual():
+        pass
+
+    assert llamados == []
