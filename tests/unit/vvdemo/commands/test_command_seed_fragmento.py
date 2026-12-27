@@ -6,8 +6,8 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+from vvdemo import conf as conf_module
 from vvdemo.management.commands.seed_fragmento import Command
-from vvdemo.management.commands import seed_fragmento as seed_fragmento_module
 
 pytest.importorskip("wagtail")
 pytest.importorskip("blog")
@@ -136,7 +136,7 @@ class TestSeedFragmento:
             eventos.append("sembrar")
             original(self)
 
-        monkeypatch.setattr(seed_fragmento_module, "bloqueo_seed_actual", bloqueo_falso)
+        monkeypatch.setattr(conf_module, "bloqueo_seed_actual", bloqueo_falso)
         monkeypatch.setattr(Command, "_sembrar", sembrar)
 
         call_command("seed_fragmento")

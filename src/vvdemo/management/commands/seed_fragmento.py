@@ -12,15 +12,12 @@ from django.utils.timezone import localdate
 from taggit.models import Tag
 from wagtail.models import Page, Site
 
+from vvdemo import conf
 from vvdemo.models import SeedMarker
 from blog.models import BlogIndexPage, BlogPage
 
 
 VERSION = "1"
-
-@contextmanager
-def bloqueo_seed_actual():
-    yield
 
 
 class Command(BaseCommand):
@@ -34,7 +31,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        with bloqueo_seed_actual():
+        with conf.bloqueo_seed_actual():
             username, clave, email = self._credenciales()
             with transaction.atomic():
                 if options["reset"]:

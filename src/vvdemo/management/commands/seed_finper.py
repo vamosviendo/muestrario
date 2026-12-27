@@ -8,15 +8,12 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from diario.models import Moneda, Cotizacion, Titular, CuentaInteractiva, Movimiento, Dia, SaldoDiario, Cuenta
+from vvdemo import conf
 from vvdemo.models import SeedMarker
 
 
 VERSION = "1"
 
-
-@contextmanager
-def bloqueo_seed_actual():
-    yield
 
 class Command(BaseCommand):
     def add_arguments(self, parser):
@@ -27,8 +24,9 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        with bloqueo_seed_actual():
-            username, clave, email = self._credenciales()
+        username, clave, email = self._credenciales()
+
+        with conf.bloqueo_seed_actual():
 
             with transaction.atomic():
                 if options["reset"]:

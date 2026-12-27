@@ -9,7 +9,7 @@ from django.core.management.base import CommandError
 pytest.importorskip("diario")
 
 from diario.models import Cotizacion, Cuenta, Moneda, Movimiento, Titular  # noqa: E402
-from vvdemo.management.commands import seed_finper as seed_finper_module    # noqa: E402
+from vvdemo import conf as conf_module
 from vvdemo.management.commands.seed_finper import Command  # noqa: E402
 from vvdemo.models import SeedMarker  # noqa: E402
 
@@ -128,7 +128,7 @@ class TestSeedFinper:
             eventos.append("sembrar")
             original(self)
 
-        monkeypatch.setattr(seed_finper_module, "bloqueo_seed_actual", bloqueo_falso)
+        monkeypatch.setattr(conf_module, "bloqueo_seed_actual", bloqueo_falso)
         monkeypatch.setattr(Command, "_sembrar", sembrar)
 
         call_command("seed_finper")
