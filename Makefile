@@ -14,7 +14,7 @@ test-server:
 
 PYTEST := ./.venv/bin/pytest
 
-.PHONY: test test-headless test-unit test-functional test-functional-headless
+.PHONY: test test-headless test-unit test-functional test-functional-headless smoke-local smoke-public
 
 test: test-unit test-functional
 
@@ -34,6 +34,12 @@ test-functional:
 
 test-functional-headless:
 	DEMO_FUNCTIONAL=1 SELENIUM_HEADLESS=1 $(PYTEST) tests/functional
+
+smoke-local:
+	bash infra/scripts/smoke.sh local
+
+smoke-public:
+	bash infra/scripts/smoke.sh public
 
 deploy:
 		bash infra/scripts/deploy.sh

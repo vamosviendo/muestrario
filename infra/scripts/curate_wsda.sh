@@ -8,6 +8,8 @@ DEST_DIR="$DATA_DIR/demo/wsda/seed"
 CURATE_UID="${CURATE_UID:-$(id -u)}"
 CURATE_GID="${CURATE_GID:-$(id -g)}"
 
+mkdir -p "$DEST_DIR"
+
 docker run --rm \
   --user "$CURATE_UID:$CURATE_GID" \
   -e PYTHONDONTWRITEBYTECODE=1 \

@@ -157,8 +157,16 @@
       ansible.builtin.assert:
         that:
           - env_vars.DJANGO_SECRET_KEY is defined
-          - env_vars.DJANGO_SECRET_KEY | length > 0
-        fail_msg: "Falta DJANGO_SECRET_KEY en {{ env_file }}."
+          - env_vars.DJANGO_SECRET_KEY | length >= 32
+          - env_vars.DJANGO_SECRET_KEY != 'REEMPLAZAR'
+          - env_vars.SEED_ADMIN_USERNAME is defined
+          - env_vars.SEED_ADMIN_USERNAME | length > 0
+          - env_vars.SEED_ADMIN_PASSWORD is defined
+          - env_vars.SEED_ADMIN_PASSWORD | length >= 12
+          - env_vars.SEED_ADMIN_PASSWORD != 'cambiar-en-produccion'
+          - env_vars.SEED_ADMIN_EMAIL is defined
+          - env_vars.SEED_ADMIN_EMAIL | length > 0
+        fail_msg: "Faltan variables o hay placeholders en {{ env_file }}."
 
     - name: Verificar imágenes locales
       ansible.builtin.command:
@@ -297,6 +305,14 @@
         driver: bridge
         state: present
 
+    - name: Detener contenedores de apps con slots efímeros
+      community.docker.docker_container:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - finper
+        - fragmento
+
     - name: Crear directorios de datos y permisos
       community.docker.docker_container:
         name: muestrario-data-init
@@ -312,6 +328,9 @@
           - -c
           - |
             set -eu
+            rm -rf \
+              /data/demo/slots/finper \
+              /data/demo/slots/fragmento
             mkdir -p \
               /data/muestrario/db \
               /data/muestrario/media \
@@ -398,6 +417,55 @@
       retries: 12
       delay: 5
       until: muestrario_http.status == 200
+      changed_when: false
+
+    - name: Obtener contenido de finper
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8080/"
+        headers:
+          Host: finper.hernandotejedor.com.ar
+        return_content: true
+        status_code: 200
+      register: finper_http
+      retries: 12
+      delay: 5
+      until: finper_http.status == 200
+      changed_when: false
+
+    - name: Verificar contenido sembrado en finper
+      ansible.builtin.assert:
+        that:
+          - "'id_link_mon_p' in finper_http.content"
+          - "'id_link_mon_usd' in finper_http.content"
+          - "'class_div_cuenta' in finper_http.content"
+          - "'class_row_mov' in finper_http.content"
+        fail_msg: "finper no contiene el contenido sembrado."
+
+    - name: Obtener contenido de fragmento
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8080/"
+        headers:
+          Host: fragmento.hernandotejedor.com.ar
+        return_content: true
+        status_code: 200
+      register: fragmento_http
+      retries: 12
+      delay: 5
+      until: fragmento_http.status == 200
+      changed_when: false
+
+    - name: Verificar posts sembrados en fragmento
+      ansible.builtin.assert:
+        that:
+          - fragmento_http.content | regex_findall('data-testid="post"') | length >= 3
+        fail_msg: "fragmento no contiene al menos 3 posts sembrados."
+
+    - name: Verificar página de login del admin de seed
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8080/__seed/login/"
+        headers:
+          Host: finper.hernandotejedor.com.ar
+        status_code: 200
       changed_when: false
 
     - name: Limpiar imágenes huérfanas del servidor

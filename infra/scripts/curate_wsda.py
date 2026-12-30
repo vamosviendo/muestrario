@@ -12,6 +12,11 @@ TABLAS_A_LIMPIAR = [
     "wagtailcore_modellogentry",
     "wagtailcore_comment",
     "wagtailcore_commentreply",
+    "wagtailcore_groupapprovaltask_groups",
+    "wagtailcore_groupapprovaltask",
+    "wagtailcore_workflowpage",
+    "wagtailcore_workflowtask",
+    "wagtailcore_workflowcontenttype",
     "wagtailcore_workflowstate",
     "wagtailcore_taskstate",
     "wagtailcore_workflow",
@@ -182,6 +187,12 @@ def curar(args):
 
     connections.close_all()
     with sqlite3.connect(args.dest_dir / "db.sqlite3") as conn:
+        violaciones = conn.execute("PRAGMA foreign_key_check").fetchall()
+        if violaciones:
+            raise RuntimeError(
+                "La base curada tiene claves foráneas inválidas: "
+                f"{violaciones[:10]}"
+            )
         conn.execute("VACUUM")
 
     print(f"Páginas conservadas: {Page.objects.count()}")
